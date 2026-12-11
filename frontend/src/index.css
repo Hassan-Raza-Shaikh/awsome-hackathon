@@ -31,6 +31,7 @@ body::before {
   mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
 }
 #root { position: relative; z-index: 1; }
+:focus-visible { outline: 2px solid rgb(94 234 212 / 0.9); outline-offset: 2px; border-radius: 12px; }
 
 @layer components {
   .glass {

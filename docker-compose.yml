@@ -20,10 +20,8 @@ services:
       HF_HOME: /models
     volumes:
       - ~/.aws:/root/.aws:ro
-      - whisper:/models
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}
 volumes:
   pgdata:
-  whisper:
