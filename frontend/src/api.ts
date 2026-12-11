@@ -96,12 +96,15 @@ export interface ApproveResult {
 export interface Dashboard {
   total_outstanding: number; payments_today: number; credit_today: number; active_customers: number
   pending_proposals: number
+  daily: { date: string; credit: number; payments: number }[]
   top_balances: { customer_id: string; name: string; balance: number; last_payment_at: string | null }[]
   recent: { transaction_id: string; customer_id: string; customer: string; type: TxnType; direction: string | null; amount: number; occurred_at: string }[]
 }
 
 export interface ShopInfo {
   name: string; ai_enabled: boolean; s3_enabled: boolean; whatsapp_enabled: boolean; max_txn_amount: number
+  stt_installed: boolean; aws_region: string
+  bedrock_usage: { calls: number; input_tokens: number; output_tokens: number; total_latency_ms: number }
 }
 
 export interface AuditEvent {

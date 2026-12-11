@@ -24,19 +24,19 @@ export function CustomerPicker({ onPick, initial = '', autoFocus = false }: {
     <div>
       <input className={inputCls} placeholder="Naam ya phone · name or phone" value={q} autoFocus={autoFocus}
         onChange={(e) => setQ(e.target.value)} />
-      <ul className="mt-2 max-h-60 divide-y divide-stone-100 overflow-y-auto rounded-xl ring-1 ring-stone-200">
+      <ul className="mt-2 max-h-60 divide-y divide-white/5 overflow-y-auto rounded-2xl ring-1 ring-white/10">
         {list.map((c) => (
           <li key={c.id}>
-            <button className="flex w-full items-center justify-between px-3 py-2.5 text-left hover:bg-emerald-50" onClick={() => onPick(c)}>
+            <button className="flex w-full items-center justify-between px-3 py-2.5 text-left hover:bg-emerald-400/10" onClick={() => onPick(c)}>
               <span className="font-medium">
                 {c.name}
-                {firstNames[c.name.split(' ')[0].toLowerCase()] > 1 && <span className="text-stone-500"> · …{c.phone_last4}</span>}
+                {firstNames[c.name.split(' ')[0].toLowerCase()] > 1 && <span className="text-white/50"> · …{c.phone_last4}</span>}
               </span>
-              <span className="text-sm tabular-nums text-stone-500">{rs(c.balance)}</span>
+              <span className="text-sm tabular-nums text-white/50">{rs(c.balance)}</span>
             </button>
           </li>
         ))}
-        {list.length === 0 && <li className="px-3 py-2.5 text-sm text-stone-500">No customers found</li>}
+        {list.length === 0 && <li className="px-3 py-2.5 text-sm text-white/50">No customers found</li>}
       </ul>
     </div>
   )

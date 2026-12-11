@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, newKey, type Customer, type Ledger, type LedgerEntry, type ReminderDraft } from '../api'
-import { Button, Card, ErrorBanner, inputCls, Modal, Money, Spinner, TypePill } from '../components/ui'
+import { Avatar, Button, Card, ErrorBanner, inputCls, Modal, Money, Spinner, TypePill } from '../components/ui'
 import { useAsync } from '../components/useAsync'
 import { ago, rs, when } from '../format'
 
@@ -21,56 +21,59 @@ export function CustomerLedger() {
 
   return (
     <div className="space-y-4">
-      <Link to="/customers" className="text-sm text-emerald-800">← Customers</Link>
+      <Link to="/customers" className="text-sm text-emerald-300">← Customers</Link>
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold">{c.name}</h1>
-            <div className="text-sm text-stone-500">{c.phone} {c.aliases.length > 0 && `· aka ${c.aliases.join(', ')}`}</div>
-            <div className="text-sm text-stone-500">Last payment {ago(c.last_payment_at)}</div>
+          <div className="flex items-center gap-4">
+            <Avatar name={c.name} size="lg" />
+            <div>
+            <h1 className="text-3xl font-extrabold tracking-tight">{c.name}</h1>
+            <div className="text-sm text-white/50">{c.phone} {c.aliases.length > 0 && `· aka ${c.aliases.join(', ')}`}</div>
+            <div className="text-sm text-white/50">Last payment {ago(c.last_payment_at)}</div>
+            </div>
           </div>
           <div className="text-right">
-            <div className="text-xs font-semibold uppercase text-stone-500">Balance owed · Baqi</div>
-            <Money value={c.balance} className={`text-3xl font-extrabold ${c.balance > 0 ? 'text-rose-700' : 'text-emerald-700'}`} />
+            <div className="text-xs font-semibold uppercase text-white/50">Balance owed · Baqi</div>
+            <Money value={c.balance} className={`text-4xl font-extrabold tracking-tight ${c.balance > 0 ? 'text-orange-300' : 'text-cyan-300'}`} />
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Button kind="secondary" onClick={() => setEntry('CREDIT')}>➕ Udhaar (credit)</Button>
           <Button kind="secondary" onClick={() => setEntry('PAYMENT')}>💵 Jama (payment)</Button>
           <Button kind="secondary" disabled={c.balance <= 0} onClick={() => setReminding(true)}>📲 Remind</Button>
-          <Link to={`/customers/${id}/statement`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold ring-1 ring-stone-300 hover:bg-stone-50">🧾 Statement</Link>
+          <Link to={`/customers/${id}/statement`} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-white/5 px-4 text-sm font-semibold ring-1 ring-white/10 hover:bg-white/5">🧾 Statement</Link>
         </div>
       </Card>
 
-      <Card className="p-0">
+      <Card className="p-0 overflow-hidden">
         <div className="flex items-center justify-between px-4 pt-4">
           <h2 className="font-bold">Ledger · Khata</h2>
-          <span className="text-xs text-stone-500">Newest first. Balance = opening + approved entries.</span>
+          <span className="text-xs text-white/50">Newest first. Balance = opening + approved entries.</span>
         </div>
-        <ul className="mt-2 divide-y divide-stone-100">
+        <ul className="mt-2 divide-y divide-white/5">
           {entries.map((e) => (
             <li key={e.id} className="flex items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <TypePill type={e.type} direction={e.direction} />
-                  <span className="text-xs text-stone-500">{when(e.occurred_at)} · {e.approved_by} · {e.source === 'MANUAL' ? 'manual' : e.source === 'WEB_VOICE' ? '🎙️ voice' : e.source === 'WHATSAPP' ? '💬 WhatsApp' : 'text'}</span>
+                  <span className="text-xs text-white/50">{when(e.occurred_at)} · {e.approved_by} · {e.source === 'MANUAL' ? 'manual' : e.source === 'WEB_VOICE' ? '🎙️ voice' : e.source === 'WHATSAPP' ? '💬 WhatsApp' : 'text'}</span>
                 </div>
                 {e.note && <div className="mt-1 text-sm">{e.note}</div>}
-                {e.reason && <div className="mt-1 text-sm text-amber-800">Reason: {e.reason}</div>}
-                {e.adjusts_txn_id && <div className="text-xs text-stone-500">Corrects an earlier entry (original kept)</div>}
+                {e.reason && <div className="mt-1 text-sm text-amber-200">Reason: {e.reason}</div>}
+                {e.adjusts_txn_id && <div className="text-xs text-white/50">Corrects an earlier entry (original kept)</div>}
                 {e.type !== 'ADJUSTMENT' && (
-                  <button className="mt-1 text-xs font-semibold text-emerald-800 underline" onClick={() => setAdjusting(e)}>Adjust</button>
+                  <button className="mt-1 text-xs font-semibold text-emerald-300 underline" onClick={() => setAdjusting(e)}>Adjust</button>
                 )}
               </div>
               <div className="shrink-0 text-right">
-                <div className={`font-bold tabular-nums ${e.signed_amount > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                <div className={`font-bold tabular-nums ${e.signed_amount > 0 ? 'text-orange-300' : 'text-cyan-300'}`}>
                   {e.signed_amount > 0 ? '+' : '−'}{rs(Math.abs(e.signed_amount))}
                 </div>
-                <div className="text-xs tabular-nums text-stone-500">bal {rs(e.running_balance)}</div>
+                <div className="text-xs tabular-nums text-white/50">bal {rs(e.running_balance)}</div>
               </div>
             </li>
           ))}
-          <li className="flex justify-between px-4 py-3 text-sm text-stone-500">
+          <li className="flex justify-between px-4 py-3 text-sm text-white/50">
             <span>Opening balance</span><Money value={led.data.opening_balance} />
           </li>
         </ul>
@@ -107,7 +110,7 @@ function ManualEntry({ customer, type, onClose, onDone }: { customer: Customer; 
           value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} />
         <input className={inputCls} placeholder={type === 'CREDIT' ? 'Kya saman? (optional)' : 'Note (optional)'} value={note} onChange={(e) => setNote(e.target.value)} />
         {amount && (
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-white/60">
             New balance will be <b>{rs(customer.balance + (type === 'CREDIT' ? 1 : -1) * Number(amount))}</b> (the server recomputes it).
           </p>
         )}
@@ -148,7 +151,7 @@ function AdjustDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose:
   }
   return (
     <Modal title="Correct an entry · Durusti" onClose={onClose}>
-      <p className="mb-3 text-sm text-stone-600">
+      <p className="mb-3 text-sm text-white/60">
         Original: <TypePill type={entry.type} /> <b>{rs(entry.amount)}</b> on {when(entry.occurred_at)}. It stays in the ledger; the correction is a new entry with a reason.
       </p>
       <form onSubmit={submit} className="space-y-3">
@@ -193,16 +196,16 @@ function ReminderDialog({ customer, onClose }: { customer: Customer; onClose: ()
       <ErrorBanner error={draft.error ?? error} />
       {draft.data && (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-x-4 text-sm text-stone-600">
+          <div className="flex flex-wrap gap-x-4 text-sm text-white/60">
             <span>Balance (from ledger): <b>{rs(draft.data.balance)}</b></span>
             <span>Last payment: {ago(draft.data.last_payment_at)}</span>
           </div>
           <textarea className={`${inputCls} h-36`} value={value} onChange={(e) => setText(e.target.value)} />
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-white/50">
             Drafted by {draft.data.drafted_by === 'bedrock' ? 'Amazon Bedrock (checked: balance matches the ledger)' : 'the standard template'}. Edit freely. Nothing is sent automatically: WhatsApp opens on your phone and you press send.
           </p>
-          <Button onClick={open} className="w-full bg-[#25D366] hover:bg-[#1ebe5b]">💬 Open in WhatsApp</Button>
-          {opened && <p className="text-sm text-emerald-800">Opened in WhatsApp and logged in the audit trail.</p>}
+          <Button kind="whatsapp" onClick={open} className="w-full">💬 Open in WhatsApp</Button>
+          {opened && <p className="text-sm text-emerald-300">Opened in WhatsApp and logged in the audit trail.</p>}
         </div>
       )}
     </Modal>

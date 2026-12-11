@@ -15,7 +15,7 @@ export function ProposalPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Review entries</h1>
       <Card>
-        <div className="text-xs font-semibold uppercase text-stone-500">
+        <div className="text-xs font-semibold uppercase text-white/50">
           {data.source === 'WHATSAPP' ? '💬 WhatsApp' : data.source === 'WEB_VOICE' ? '🎙️ Voice' : '⌨️ Typed'} · {when(data.created_at)} · {data.status}
         </div>
         <p className="mt-1 text-lg" dir="auto">“{data.source_text}”</p>

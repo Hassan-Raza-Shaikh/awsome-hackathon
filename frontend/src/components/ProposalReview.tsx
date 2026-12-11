@@ -58,17 +58,17 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
   return (
     <div className="space-y-3">
       {!anyPosted && proposal.status !== 'REJECTED' && (
-        <div className="rounded-xl bg-sky-50 px-3 py-2 text-sm font-medium text-sky-900 ring-1 ring-sky-200">
+        <div className="rounded-2xl bg-sky-400/10 px-3 py-2 text-sm font-medium text-sky-200 ring-1 ring-sky-400/30">
           📒 Ledger has not changed yet · <span className="italic">Abhi ledger mein kuch nahi likha gaya</span>
         </div>
       )}
       {proposal.status === 'REJECTED' && (
-        <div className="rounded-xl bg-stone-100 px-3 py-2 text-sm text-stone-700 ring-1 ring-stone-200">❌ Rejected. Nothing was posted.</div>
+        <div className="rounded-2xl bg-white/5 px-3 py-2 text-sm text-white/75 ring-1 ring-white/10">❌ Rejected. Nothing was posted.</div>
       )}
       {proposal.items.length === 0 && (
         <Card>
           <p className="font-medium">No udhaar or payment found in this message.</p>
-          {proposal.unparsed.length > 0 && <p className="mt-1 text-sm text-stone-500">Not entries: “{proposal.unparsed.join(' · ')}”</p>}
+          {proposal.unparsed.length > 0 && <p className="mt-1 text-sm text-white/50">Not entries: “{proposal.unparsed.join(' · ')}”</p>}
         </Card>
       )}
       {proposal.items.map((it) => (
@@ -77,7 +77,7 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
           onEdit={(c) => edit(it.index, c)} onApprove={() => approve([it.index])} />
       ))}
       {proposal.unparsed.length > 0 && proposal.items.length > 0 && (
-        <p className="text-xs text-stone-500">Ignored (not entries): “{proposal.unparsed.join(' · ')}”</p>
+        <p className="text-xs text-white/50">Ignored (not entries): “{proposal.unparsed.join(' · ')}”</p>
       )}
       <ErrorBanner error={error} />
       {!closed && live.length > 0 && (
@@ -109,13 +109,13 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
       <Card className="opacity-60">
         <div className="flex items-center justify-between text-sm">
           <span className="line-through">{item.customer_mention} · {rs(item.amount)}</span>
-          {!disabled && <button className="font-semibold text-emerald-800 underline" onClick={() => onEdit({ dropped: false })}>Undo</button>}
+          {!disabled && <button className="font-semibold text-emerald-300 underline" onClick={() => onEdit({ dropped: false })}>Undo</button>}
         </div>
       </Card>
     )
 
   return (
-    <Card className={done ? 'ring-2 ring-emerald-500' : item.can_approve ? '' : 'ring-2 ring-amber-300'}>
+    <Card className={done ? 'ring-2 ring-emerald-400/60' : item.can_approve ? '' : 'ring-2 ring-amber-300/50'}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
@@ -127,26 +127,26 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
             )}
           </div>
           <div className="mt-2 text-xl font-bold">
-            {m.status === 'MATCHED' ? m.name : <span className="text-amber-700">{item.customer_mention}?</span>}
+            {m.status === 'MATCHED' ? m.name : <span className="text-amber-300">{item.customer_mention}?</span>}
             <span className="ml-2 tabular-nums">{rs(item.amount)}</span>
           </div>
-          {m.chosen_by_owner && <div className="text-xs text-stone-500">Customer chosen by you (said “{item.customer_mention}”)</div>}
-          {info.includes('FUZZY_MATCH') && <div className="text-xs font-medium text-amber-700">Heard “{item.customer_mention}”. Approximate match, please check.</div>}
-          {item.note && <div className="text-sm text-stone-500">{item.note}</div>}
+          {m.chosen_by_owner && <div className="text-xs text-white/50">Customer chosen by you (said “{item.customer_mention}”)</div>}
+          {info.includes('FUZZY_MATCH') && <div className="text-xs font-medium text-amber-300">Heard “{item.customer_mention}”. Approximate match, please check.</div>}
+          {item.note && <div className="text-sm text-white/50">{item.note}</div>}
         </div>
         {done && (
-          <div className="rounded-xl bg-emerald-50 px-3 py-2 text-right text-sm text-emerald-900">
+          <div className="rounded-2xl bg-emerald-400/10 px-3 py-2 text-right text-sm text-emerald-200">
             ✅ Posted{posted && <div className="font-semibold">New balance {rs(posted.new_balance)}</div>}
           </div>
         )}
       </div>
 
-      <p className="mt-2 rounded-lg bg-stone-50 px-2 py-1 text-sm italic text-stone-600">“{item.evidence}”</p>
+      <p className="mt-2 rounded-lg bg-white/5 px-2 py-1 text-sm italic text-white/60">“{item.evidence}”</p>
 
       {!done && blocking.length > 0 && (
         <ul className="mt-2 space-y-1">
           {blocking.map((w) => (
-            <li key={w} className="text-sm text-amber-800">⚠️ {WARNING_TEXT[w] ?? w}</li>
+            <li key={w} className="text-sm text-amber-200">⚠️ {WARNING_TEXT[w] ?? w}</li>
           ))}
         </ul>
       )}
@@ -157,9 +157,9 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
           <div className="grid gap-2 sm:grid-cols-2">
             {m.candidates?.map((c) => (
               <button key={c.id} disabled={disabled} onClick={() => onEdit({ customer_id: c.id })}
-                className="rounded-xl px-3 py-2 text-left ring-1 ring-stone-300 hover:bg-emerald-50 hover:ring-emerald-500">
-                <div className="font-semibold">{c.name} <span className="text-stone-500">· …{c.phone_last4}</span></div>
-                <div className="text-xs text-stone-500">Balance {rs(c.balance)}</div>
+                className="rounded-2xl px-3 py-2 text-left ring-1 ring-white/10 hover:bg-emerald-400/10 hover:ring-emerald-400/60">
+                <div className="font-semibold">{c.name} <span className="text-white/50">· …{c.phone_last4}</span></div>
+                <div className="text-xs text-white/50">Balance {rs(c.balance)}</div>
               </button>
             ))}
           </div>
@@ -218,7 +218,7 @@ function EditForm({ item, onSave, onPick }: { item: ProposalItem; onSave: (c: Re
     onSave(c)
   }
   return (
-    <div className="mt-3 space-y-2 rounded-xl bg-stone-50 p-3">
+    <div className="mt-3 space-y-2 rounded-2xl bg-white/5 p-3">
       <div className="grid grid-cols-2 gap-2">
         <select className={inputCls} value={type} onChange={(e) => setType(e.target.value as typeof type)}>
           <option value="CREDIT">Udhaar · Credit</option>
@@ -273,7 +273,7 @@ export function CreateCustomerModal({ name = '', onClose, onCreated }: { name?: 
         <input className={inputCls} required placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <input className={inputCls} placeholder="Phone (fake for demo, e.g. 0300-0000199)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         <input className={inputCls} placeholder="Aliases, comma separated (e.g. zubair bhai)" value={form.aliases} onChange={(e) => setForm({ ...form, aliases: e.target.value })} />
-        <label className="block text-sm text-stone-600">Opening balance (Rs)
+        <label className="block text-sm text-white/60">Opening balance (Rs)
           <input className={inputCls} inputMode="numeric" value={form.opening_balance} onChange={(e) => setForm({ ...form, opening_balance: e.target.value.replace(/[^\d]/g, '') })} />
         </label>
         <ErrorBanner error={error} />
@@ -288,5 +288,5 @@ function alertDuplicate(name: string) {
 }
 
 export function ProposalLink({ id }: { id: string }) {
-  return <Link to={`/p/${id}`} className="text-emerald-800 underline">open</Link>
+  return <Link to={`/p/${id}`} className="text-emerald-300 underline">open</Link>
 }

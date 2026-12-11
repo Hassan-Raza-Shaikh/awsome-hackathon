@@ -42,19 +42,19 @@ export function Audit() {
       <ErrorBanner error={error} />
       {loading && <Spinner />}
       <Card className="p-0">
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-white/5">
           {data?.map((e) => (
             <li key={e.id} className="flex gap-3 px-4 py-3">
               <span className="text-xl">{ICON[e.event_type] ?? '•'}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 text-sm">
-                  <span className="font-mono text-xs font-semibold text-stone-500">{e.event_type}</span>
-                  {e.customer_id && <Link to={`/customers/${e.customer_id}`} className="font-semibold text-emerald-800">{e.customer_name}</Link>}
+                  <span className="font-mono text-xs font-semibold text-white/50">{e.event_type}</span>
+                  {e.customer_id && <Link to={`/customers/${e.customer_id}`} className="font-semibold text-emerald-300">{e.customer_name}</Link>}
                 </div>
                 <div className="truncate text-sm" dir="auto">{describe(e)}</div>
-                {e.proposal_id && e.event_type.startsWith('PROPOSAL') && <Link to={`/p/${e.proposal_id}`} className="text-xs text-stone-500 underline">view proposal</Link>}
+                {e.proposal_id && e.event_type.startsWith('PROPOSAL') && <Link to={`/p/${e.proposal_id}`} className="text-xs text-white/50 underline">view proposal</Link>}
               </div>
-              <div className="shrink-0 text-right text-xs text-stone-500">{when(e.created_at)}<div>{e.actor}</div></div>
+              <div className="shrink-0 text-right text-xs text-white/50">{when(e.created_at)}<div>{e.actor}</div></div>
             </li>
           ))}
         </ul>
