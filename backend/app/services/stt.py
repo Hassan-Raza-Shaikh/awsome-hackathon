@@ -34,6 +34,21 @@ def _get_model():
     return _model
 
 
+def warm_up() -> None:
+    """Load the model in the background at startup so the first voice note is not slow."""
+    import logging
+    import threading
+
+    def run():
+        try:
+            _get_model()
+            logging.getLogger("udhaaros.stt").info("whisper model %s loaded", get_settings().whisper_model)
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger("udhaaros.stt").warning("whisper warm-up failed: %s", e)
+    if available():
+        threading.Thread(target=run, daemon=True).start()
+
+
 def available() -> bool:
     try:
         import faster_whisper  # noqa: F401
@@ -46,8 +61,10 @@ def _has_devanagari(s: str) -> bool:
     return any("ऀ" <= ch <= "ॿ" for ch in s)
 
 
-def transcribe(audio_bytes: bytes, content_type: str, hint_words: list[str] | None = None) -> Transcript:
+def transcribe(audio_bytes: bytes, content_type: str, hint_words: list[str] | None = None,
+               language: str | None = None) -> Transcript:
     model = _get_model()
+    s = get_settings()
     prompt = "Udhaar khata. " + ", ".join((hint_words or [])[:40]) + \
              ". udhaar, jama, saman, diye, liya, hazaar, sau, rupay."
     suffix = "." + (content_type.split("/")[-1].split(";")[0] if content_type else "bin")
@@ -56,12 +73,14 @@ def transcribe(audio_bytes: bytes, content_type: str, hint_words: list[str] | No
         path = f.name
     try:
         def run(lang):
-            segs, info = model.transcribe(path, language=lang, initial_prompt=prompt, beam_size=5,
-                                          vad_filter=True)
-            return " ".join(s.text.strip() for s in segs).strip(), info
+            segs, info = model.transcribe(path, language=lang, initial_prompt=prompt,
+                                          beam_size=max(1, s.whisper_beam_size), vad_filter=True,
+                                          condition_on_previous_text=False)
+            return " ".join(seg.text.strip() for seg in segs).strip(), info
 
+        lang = language or s.whisper_language or None
         try:
-            text, info = run(None)
+            text, info = run(lang)
         except Exception as e:  # noqa: BLE001
             # PyAV raises on empty or cut-off recordings (e.g. an 8-byte .webm). That is the
             # user's recording, not a server fault, so ask them to record again.
@@ -70,7 +89,7 @@ def transcribe(audio_bytes: bytes, content_type: str, hint_words: list[str] | No
                                "That recording was too short or got cut off. Please record again.",
                                {"reason": str(e)[:200]}) from e
             raise
-        if _has_devanagari(text) or (info.language not in ("ur", "en", "hi", "pa")):
+        if not lang and (_has_devanagari(text) or info.language not in ("ur", "en", "hi", "pa")):
             text, info = run("ur")
         return Transcript(text=text, language=info.language, duration_s=getattr(info, "duration", None))
     finally:

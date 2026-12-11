@@ -21,6 +21,13 @@ for r in (customers, transactions, interpret, stt, reports, reminders, webhooks,
     app.include_router(r.router, prefix="/api")
 
 
+@app.on_event("startup")
+def _warm_whisper():
+    from app.services import stt as _stt
+    if get_settings().whisper_preload:
+        _stt.warm_up()
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True}

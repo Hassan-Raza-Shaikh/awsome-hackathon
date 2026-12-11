@@ -53,6 +53,11 @@ class Settings(BaseSettings):
         return self.groq_api_key.startswith("gsk_") and len(self.groq_api_key) > 20
 
     whisper_model: str = "small"
+    # Speed: load the model when the server starts (not on the first voice note), decode in one
+    # greedy pass, and skip language detection by assuming Urdu ("" = auto-detect, slower).
+    whisper_preload: bool = True
+    whisper_beam_size: int = 1
+    whisper_language: str = "ur"
 
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""

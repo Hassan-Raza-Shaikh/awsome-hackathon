@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError, type Proposal } from '../api'
 import { Button, Card, ErrorBanner, inputCls } from '../components/ui'
-import { ProposalReview } from '../components/ProposalReview'
-import { Recorder, type TranscriptSource } from '../components/Recorder'
+import { Recorder, type Phase } from '../components/Recorder'
+import { VoiceResult, sayProposal } from '../components/VoiceResult'
+import { sayAmount, setSpeechOn, speak, speechOn } from '../components/speak'
 import { useAsync } from '../components/useAsync'
 import { ago, rs, when } from '../format'
 import { Avatar } from '../components/ui'
@@ -51,76 +52,75 @@ const EXAMPLES = [
 
 export function Entry() {
   const [text, setText] = useState('')
-  const [audioKey, setAudioKey] = useState<string | null>(null)
-  const [heardBy, setHeardBy] = useState<TranscriptSource | null>(null)
+  const [heard, setHeard] = useState<string | null>(null)
   const [proposal, setProposal] = useState<Proposal | null>(null)
   const [error, setError] = useState<{ msg: string; aiDown: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState<AskAnswer | null>(null)
+  const [voiceOn, setVoiceOn] = useState(speechOn())
+  const resultsRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (proposal || answer || error) resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [proposal?.proposal_id, answer, error])
   const pending = useAsync(() => api.get<{ proposal_id: string; source: string; source_text: string; items: number; created_at: string }[]>('/proposals?status=PENDING'), [proposal?.status])
 
-  async function interpret() {
-    if (!text.trim() || busy) return
+  async function interpret(t: string = text, audioKey: string | null = null) {
+    if (!t.trim() || busy) return
     setBusy(true)
     setError(null)
     setProposal(null)
     setAnswer(null)
     try {
-      if (QUESTION.test(text)) {
-        const a = await api.post<AskAnswer>('/ask', { text })
-        if (a.is_question) { setAnswer(a); return }
+      if (QUESTION.test(t)) {
+        const a = await api.post<AskAnswer>('/ask', { text: t })
+        if (a.is_question) {
+          setAnswer(a)
+          speak(a.answers.flatMap((x): { name: string; balance: number }[] => x.status === 'MATCHED' ? [x] : x.candidates)
+            .map((r) => `${r.name} ka ${sayAmount(r.balance)} baqi hai.`).join(' ') ||
+            (a.total_outstanding !== null ? `Kul udhaar ${sayAmount(a.total_outstanding)} hai.` : ''))
+          return
+        }
       }
-      setProposal(await api.post<Proposal>('/interpret', { text, source: audioKey ? 'WEB_VOICE' : 'TEXT', audio_s3_key: audioKey }))
+      const p = await api.post<Proposal>('/interpret', { text: t, source: audioKey ? 'WEB_VOICE' : 'TEXT', audio_s3_key: audioKey })
+      setProposal(p)
+      speak(sayProposal(p))
     } catch (e) {
       const err = e as ApiError
       setError({ msg: err.message, aiDown: ['AI_UNAVAILABLE', 'AI_INVALID_OUTPUT'].includes(err.code) })
+      speak('Maaf kijiye, samajh nahi aaya. Dobara bolein.')
     } finally {
       setBusy(false)
     }
   }
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') void interpret() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
-
   function reset() {
-    setText(''); setAudioKey(null); setHeardBy(null); setProposal(null); setError(null); setAnswer(null)
+    setText(''); setHeard(null); setProposal(null); setError(null); setAnswer(null)
   }
 
+  const live = proposal?.items.filter((i) => !i.dropped) ?? []
+  const phase: Phase = busy ? 'thinking' : error ? 'error'
+    : answer ? 'done'
+    : proposal ? (live.length && live.every((i) => i.posted_transaction_id) ? 'done' : 'needs') : null
+
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">New entry</h1>
-        <p className="mt-1 text-sm text-muted">Bolo ya likho. Several people in one sentence is fine.</p>
+        <button onClick={() => { setSpeechOn(!voiceOn); setVoiceOn(!voiceOn); if (!voiceOn) setTimeout(() => speak('Awaaz on'), 50) }}
+          aria-label={voiceOn ? 'Turn spoken replies off' : 'Turn spoken replies on'}
+          className={`flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium ${voiceOn ? 'border-white/30 text-white' : 'border-line text-muted'}`}>
+          <span className="text-lg">{voiceOn ? '🔊' : '🔇'}</span>{voiceOn ? 'Awaaz on' : 'Awaaz off'}
+        </button>
       </div>
-      <Card className="space-y-4">
-        <Recorder
-          onTranscript={(t, k, src) => { setText(t); setAudioKey(k); setHeardBy(src); setProposal(null); setError(null) }}
-          onError={(m) => setError({ msg: m, aiDown: false })} />
-        <div className="text-center text-sm text-muted">ya likh dein · or type it</div>
-        <textarea className={`${inputCls} h-24 resize-none text-lg`} placeholder="Ali ne 500 diye aur Ahmed ne 1200 ka saman liya"
-          value={text} onChange={(e) => { setText(e.target.value); setProposal(null); setAnswer(null) }} dir="auto" />
-        {heardBy && <p className="text-sm text-muted">This is what we heard. Fix any word, then press Check.</p>}
-        <div className="flex gap-2">
-          <Button onClick={interpret} disabled={busy || !text.trim()} className="flex-1 py-3 text-lg">
-            {busy ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-black border-t-transparent" /> Checking…</> : 'Check · Samjho'}
-          </Button>
-          {(text || proposal || answer) && <Button kind="secondary" onClick={reset}>Clear</Button>}
-        </div>
-        <p className="text-xs text-muted">Clear entries save by themselves. Anything unsure waits for you, and every entry has Undo.</p>
-        {!text && (
-          <details className="text-sm text-muted">
-            <summary className="cursor-pointer select-none">Examples</summary>
-            <div className="mt-2 flex flex-col gap-1.5">
-              {EXAMPLES.map((ex) => (
-                <button key={ex} onClick={() => setText(ex)} dir="auto" className="rounded-lg bg-white/5 px-3 py-2 text-left hover:bg-white/10">{ex}</button>
-              ))}
-            </div>
-          </details>
-        )}
-      </Card>
+
+      <div className="py-2">
+        <Recorder phase={phase} onStart={reset}
+          onTranscript={(t, k) => { setText(t); setHeard(t); void interpret(t, k) }}
+          onError={(m) => { setError({ msg: m, aiDown: false }); speak('Dobara bolein.') }} />
+      </div>
+
+      <div ref={resultsRef} className="scroll-mt-20" />
+      {heard && <p className="text-center text-muted" dir="auto">Suna · heard: <span className="text-white">“{heard}”</span></p>}
       {error && (
         <div className="space-y-2">
           <ErrorBanner error={error.msg} />
@@ -132,14 +132,36 @@ export function Entry() {
         </div>
       )}
       {answer && <AnswerCard a={answer} />}
-      {proposal && <ProposalReview proposal={proposal} onChange={setProposal} />}
+      {proposal && <VoiceResult proposal={proposal} onChange={setProposal} />}
+
+      <details className="glass group" open={!!text && !heard}>
+        <summary className="flex cursor-pointer select-none items-center gap-2 p-4 text-sm font-medium text-muted hover:text-white">
+          <span className="text-lg">⌨</span> Type instead · likh kar
+        </summary>
+        <div className="space-y-3 border-t border-line p-4">
+          <textarea className={`${inputCls} h-24 resize-none text-lg`} placeholder="Ali ne 500 diye aur Ahmed ne 1200 ka saman liya"
+            value={text} onChange={(e) => { setText(e.target.value); setHeard(null) }} dir="auto" />
+          <div className="flex gap-2">
+            <Button onClick={() => interpret()} disabled={busy || !text.trim()} className="flex-1 py-3">
+              {busy ? 'Checking…' : 'Check · Samjho'}
+            </Button>
+            {(text || proposal || answer) && <Button kind="secondary" onClick={reset}>Clear</Button>}
+          </div>
+          <div className="flex flex-col gap-1.5 text-sm">
+            {EXAMPLES.map((ex) => (
+              <button key={ex} onClick={() => { setText(ex); setHeard(null) }} dir="auto" className="rounded-lg px-3 py-2 text-left text-muted hover:bg-white/[0.04] hover:text-white">{ex}</button>
+            ))}
+          </div>
+        </div>
+      </details>
+
       {!proposal && !answer && !busy && (pending.data?.length ?? 0) > 0 && (
         <Card>
-          <h2 className="mb-2 font-bold">Waiting for your approval</h2>
+          <h2 className="mb-2 font-medium">Waiting for your check</h2>
           <ul className="divide-y divide-line">
             {pending.data!.map((p) => (
               <li key={p.proposal_id}>
-                <Link to={`/p/${p.proposal_id}`} className="flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 hover:bg-white/[0.03]">
+                <Link to={`/p/${p.proposal_id}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 hover:bg-white/[0.03]">
                   <span className="truncate" dir="auto">“{p.source_text}”</span>
                   <span className="shrink-0 text-xs text-muted">{when(p.created_at)}</span>
                 </Link>

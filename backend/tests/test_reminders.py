@@ -54,12 +54,13 @@ def test_stt_success_path(client, monkeypatch):
     from app.services import stt
     seen = {}
 
-    def fake(data, ctype, hints):
-        seen.update(n=len(data), ctype=ctype, hints=hints)
+    def fake(data, ctype, hints, language=None):
+        seen.update(n=len(data), ctype=ctype, hints=hints, language=language)
         return stt.Transcript(text="Ali Raza ne 500 diye", language="ur", duration_s=2.0)
     monkeypatch.setattr(stt, "transcribe", fake)
-    r = client.post("/api/stt", files={"audio": ("v.ogg", b"OggS" + b"0" * 100, "audio/ogg")})
+    r = client.post("/api/stt", files={"audio": ("v.ogg", b"OggS" + b"0" * 100, "audio/ogg")}, data={"lang": "en-IN"})
     assert r.status_code == 200 and r.json()["transcript"] == "Ali Raza ne 500 diye"
+    assert seen["language"] == "en" and isinstance(r.json()["server_ms"], int)
     assert r.json()["audio_s3_key"].endswith(".ogg") and "Ali Raza" in seen["hints"]
 
 
@@ -90,3 +91,20 @@ def test_stt_other_errors_still_raise(monkeypatch):
     monkeypatch.setattr(stt, "_get_model", lambda: Model())
     with pytest.raises(RuntimeError):
         stt.transcribe(b"x", "audio/webm")
+
+
+def test_whisper_runs_once_in_urdu_with_greedy_decoding(monkeypatch):
+    from app.services import stt
+    calls = []
+
+    class Info:
+        language, duration = "ur", 1.5
+
+    class Model:
+        def transcribe(self, path, **k):
+            calls.append(k)
+            return iter([type("S", (), {"text": " علی نے پانچ سو دیے "})()]), Info()
+    monkeypatch.setattr(stt, "_get_model", lambda: Model())
+    t = stt.transcribe(b"x", "audio/webm", ["Ali Raza"])
+    assert t.text == "علی نے پانچ سو دیے" and len(calls) == 1
+    assert calls[0]["language"] == "ur" and calls[0]["beam_size"] == 1

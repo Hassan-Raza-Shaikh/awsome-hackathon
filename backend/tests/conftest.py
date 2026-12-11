@@ -6,6 +6,7 @@ import pytest
 # Use a separate database for tests. Override with TEST_DATABASE_URL.
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://udhaar:udhaar@localhost:5432/udhaaros_test")
+os.environ["WHISPER_PRELOAD"] = "false"
 os.environ.setdefault("DEMO_SHOP_ID", "00000000-0000-4000-8000-000000000001")
 os.environ.setdefault("DEMO_OWNER_ID", "00000000-0000-4000-8000-000000000002")
 
