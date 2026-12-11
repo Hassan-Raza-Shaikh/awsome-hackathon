@@ -15,6 +15,19 @@ def interpret(body: InterpretRequest, db: Session = Depends(get_db), ctx: Contex
     return proposals.serialize(db, p)
 
 
+@router.get("/proposals")
+def list_proposals(status: str = "PENDING", limit: int = 20, db: Session = Depends(get_db),
+                   ctx: Context = Depends(get_context)):
+    from sqlalchemy import select
+
+    from app.models import PendingProposal
+    rows = db.scalars(select(PendingProposal)
+                      .where(PendingProposal.shop_id == ctx.shop_id, PendingProposal.status == status)
+                      .order_by(PendingProposal.created_at.desc()).limit(min(limit, 100)))
+    return [{"proposal_id": p.id, "source": p.source, "source_text": p.source_text, "status": p.status,
+             "items": len(p.parsed_json.get("items", [])), "created_at": p.created_at} for p in rows]
+
+
 @router.get("/proposals/{proposal_id}")
 def get_proposal(proposal_id: str, db: Session = Depends(get_db), ctx: Context = Depends(get_context)):
     out = proposals.serialize(db, proposals.get(db, ctx, proposal_id))

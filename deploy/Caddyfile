@@ -1,0 +1,4 @@
+# Automatic HTTPS in front of the app. Replace with your domain (or <ip>.sslip.io).
+udhaaros.example.com {
+  reverse_proxy localhost:8000
+}

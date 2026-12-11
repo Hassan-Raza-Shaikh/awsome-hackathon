@@ -80,7 +80,53 @@ Then go to the doc for your workstream:
 
 ## Stack at a glance
 
-React + Tailwind · FastAPI (Python) · PostgreSQL · **Amazon Bedrock** (extraction) · **Amazon S3** (voice notes) · Whisper (Urdu speech-to-text) · Twilio WhatsApp Sandbox (stretch)
+React + Tailwind · FastAPI (Python) · PostgreSQL · **Amazon Bedrock** (extraction and reminder drafts) · **Amazon S3** (voice notes) · **Amazon EC2** (optional hosting) · Whisper (Urdu speech-to-text) · Twilio WhatsApp Sandbox (stretch)
+
+## Run it (about 5 minutes)
+
+Prerequisites: Python 3.11+, Node 20+, Postgres 16 (or Docker), ffmpeg for voice.
+
+```bash
+cp .env.example .env                       # fill BEDROCK_MODEL_ID / S3_BUCKET / AWS_PROFILE for the AI parts
+docker run -d --name udhaar-db -p 5432:5432 -e POSTGRES_USER=udhaar -e POSTGRES_PASSWORD=udhaar -e POSTGRES_DB=udhaaros postgres:16
+
+cd backend && python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+alembic upgrade head && python -m scripts.seed --reset   # prints the demo balance table
+uvicorn app.main:app --reload --port 8000                # API docs: http://localhost:8000/docs
+
+cd ../frontend && npm install && npm run dev               # http://localhost:5173 (proxies /api to :8000)
+```
+
+Single-container alternative (also the EC2 path): `docker compose up --build` serves the built app and API on http://localhost:8000. See [deploy/](deploy/) for the EC2 script, Caddy HTTPS, the least-privilege IAM policy and the S3 7-day lifecycle rule.
+
+Check Bedrock from the backend's own config: `python -m scripts.smoke_bedrock`.
+
+### Tests
+
+```bash
+cd backend
+pytest -m "not bedrock"   # 73 tests, no AWS needed: ledger invariants, idempotency, matcher, number parser, proposal rules
+pytest -m bedrock         # golden cases G1–G14 against the real Bedrock model (needs BEDROCK_MODEL_ID)
+```
+
+Tests use a separate `udhaaros_test` database (`createdb udhaaros_test`, or set `TEST_DATABASE_URL`).
+
+## What's real vs. what's next
+
+| Built and working | Notes |
+|---|---|
+| Customer directory, search (name, alias, phone, Urdu script), create, edit | Duplicate names show the phone suffix |
+| Manual credit / payment entry with idempotency keys | Works with AI off |
+| Ledger with running balance, adjustments with reasons, printable statement | Balance is SQL over approved rows, never stored |
+| `/interpret` with Amazon Bedrock (Converse + forced tool use), schema validation, one retry | `AI_UNAVAILABLE` → UI points to manual entry |
+| Deterministic checks after the model: Roman Urdu / Urdu number parser (`AMOUNT_NOT_IN_TEXT`), self-correction check, matcher that never guesses between two Alis | |
+| Approve cards: pick customer, choose credit/payment, edit, drop, approve one or all valid; approval is atomic and idempotent | |
+| Web voice: record → S3 → Whisper → editable transcript | Needs `faster-whisper` + ffmpeg on the server |
+| Reminders: Bedrock draft, exact-balance check, template fallback, owner opens `wa.me` and sends | Nothing is sent automatically |
+| Dashboard, outstanding report, audit log | |
+| WhatsApp voice-note webhook (Twilio sandbox): signature check, owner-only, approve card, "1"/"2" replies | Built; needs Twilio credentials and ngrok/EC2 to try live |
+
+Next: login and a staff role with owner-only approval, statements sent over WhatsApp, supplier balances, offline entry.
 
 ## Ground rules for everyone
 

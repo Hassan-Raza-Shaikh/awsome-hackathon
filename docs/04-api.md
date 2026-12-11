@@ -129,15 +129,20 @@ The owner edits items before approving (choose a customer, change amount or type
 ```json
 { "items": [ { "index": 0, "customer_id": "…(Ali Raza)", "amount": 500, "type": "PAYMENT" } ] }
 ```
+Editable fields: `customer_id`, `amount`, `type`, `direction`, `reason`, `note`, `dropped`. An owner-entered amount skips the `AMOUNT_NOT_IN_TEXT` check; choosing a type settles `DIRECTION_UNCLEAR`.
 Re-validates the items and logs `PROPOSAL_EDITED` with the old and new values.
 
+### `GET /proposals?status=PENDING`
+Recent proposals in a status, for the "waiting for approval" list.
+
 ### `GET /proposals/{id}`
-For the WhatsApp edit link page.
+For the WhatsApp edit link page. Includes `audio_url` (pre-signed S3 URL, 5 minutes) when the entry came from a voice note.
 
 ### `POST /proposals/{id}/approve`
 ```json
 { "item_indexes": [0, 1], "idempotency_key": "…" }
 ```
+Omit `item_indexes` to approve every item that has `can_approve=true`.
 - Fails with `409 NOT_APPROVABLE` if any chosen item has `can_approve=false`.
 - In one DB transaction: insert transactions, `TXN_POSTED` events, and set the status `APPROVED` (or `PARTIALLY_APPROVED`).
 - Repeating the call returns the same result and posts nothing new.
@@ -194,6 +199,9 @@ A list of customers with balance and days since their last payment.
 Recent `transaction_events`, newest first.
 
 ---
+
+### `GET /shop`
+Shop name and which integrations are configured (`ai_enabled`, `s3_enabled`, `whatsapp_enabled`), plus running Bedrock token counts for the cost question.
 
 ## WhatsApp webhook (stretch)
 

@@ -24,6 +24,7 @@ def first_name(name: str) -> str:
 
 
 def template(customer_name: str, shop_name: str, balance: int) -> str:
+    shop_name = shop_name.replace("(DEMO)", "").strip()
     return (f"Assalam o Alaikum {first_name(customer_name)} bhai, umeed hai aap khairiyat se hon. "
             f"{shop_name} par aap ka {format_rs(balance)} baqi hai. Jab suhoolat ho ada kar dein. "
             f"Shukriya! (DEMO)")

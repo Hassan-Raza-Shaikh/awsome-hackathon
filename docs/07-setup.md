@@ -36,7 +36,7 @@ cd backend && python -m venv .venv && source .venv/bin/activate
 ```
 
 ```bash
-pip install fastapi "uvicorn[standard]" sqlalchemy psycopg[binary] alembic pydantic-settings boto3 faster-whisper python-multipart rapidfuzz twilio pytest httpx
+pip install -r requirements.txt
 ```
 
 ```bash
@@ -49,7 +49,7 @@ uvicorn app.main:app --reload --port 8000
 
 API docs: http://localhost:8000/docs
 
-Freeze dependencies into `requirements.txt` in the first backend PR.
+Dependencies are pinned in `backend/requirements.txt`. The demo shop and owner use fixed IDs, so `.env.example` already has `DEMO_SHOP_ID` and `DEMO_OWNER_ID` filled in.
 
 ## 4. Frontend
 
