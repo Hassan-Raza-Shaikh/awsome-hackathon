@@ -14,6 +14,7 @@ export function CustomerLedger() {
   const [entry, setEntry] = useState<'CREDIT' | 'PAYMENT' | null>(null)
   const [adjusting, setAdjusting] = useState<LedgerEntry | null>(null)
   const [reminding, setReminding] = useState(false)
+  const [naming, setNaming] = useState(false)
   const reload = () => { void cust.reload(); void led.reload() }
 
   if (cust.error) return <ErrorBanner error={cust.error} />
@@ -29,6 +30,11 @@ export function CustomerLedger() {
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-extrabold">{c.name}</h1>
             <div className="text-sm text-white/55">{c.phone}</div>
+            <button onClick={() => setNaming(true)} className="mt-1 text-left text-sm text-white/70 hover:text-white">
+              <span className="text-white/50">Pehchaan · also called: </span>
+              {c.aliases.length ? c.aliases.join(', ') : <span className="italic text-white/40">none</span>}
+              <span className="ml-1 text-xs font-semibold text-emerald-300 underline">edit</span>
+            </button>
             <div className="text-sm text-white/55">Last payment {ago(c.last_payment_at)}</div>
           </div>
           <div className="shrink-0 text-right">
@@ -71,6 +77,7 @@ export function CustomerLedger() {
 
       {entry && <ManualEntry customer={c} type={entry} onClose={() => setEntry(null)} onDone={() => { setEntry(null); reload() }} />}
       {adjusting && <AdjustDialog entry={adjusting} onClose={() => setAdjusting(null)} onDone={() => { setAdjusting(null); reload() }} />}
+      {naming && <NicknameDialog customer={c} onClose={() => setNaming(false)} onDone={() => { setNaming(false); reload() }} />}
       {reminding && <ReminderDialog customer={c} onClose={() => setReminding(false)} />}
     </div>
   )
@@ -200,6 +207,34 @@ function ReminderDialog({ customer, onClose }: { customer: Customer; onClose: ()
           {opened && <p className="text-sm text-emerald-300">Opened in WhatsApp and logged in the audit trail.</p>}
         </div>
       )}
+    </Modal>
+  )
+}
+
+function NicknameDialog({ customer, onClose, onDone }: { customer: Customer; onClose: () => void; onDone: () => void }) {
+  const [value, setValue] = useState(customer.aliases.join(', '))
+  const [error, setError] = useState<string | null>(null)
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    try {
+      await api.patch(`/customers/${customer.id}`, { aliases: value.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean) })
+      toast('Saved. These words now find this customer by voice.')
+      onDone()
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+  return (
+    <Modal title={`What do you call ${customer.name}?`} onClose={onClose}>
+      <form onSubmit={save} className="space-y-3">
+        <p className="text-sm text-white/60">
+          Words you say for this person, separated by commas, e.g. <i>bilal dhobi, bilal gali wala</i>. When you say one of these,
+          the entry is saved to {customer.name} without asking. It also learns these by itself when you choose between two people.
+        </p>
+        <input className={inputCls} autoFocus value={value} onChange={(e) => setValue(e.target.value)} dir="auto" />
+        <ErrorBanner error={error} />
+        <Button type="submit" className="w-full">Save</Button>
+      </form>
     </Modal>
   )
 }

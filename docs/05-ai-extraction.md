@@ -161,3 +161,22 @@ Put these in `backend/tests/test_extraction_cases.py`. They run against the real
 ## Reminder drafting prompt (P1)
 
 A separate Bedrock call. Input: customer display name, shop name, **balance computed by the backend**, days since last payment. Output: a message of at most 300 characters in polite Roman Urdu, with no threats, no interest or penalties, and no mention of other customers, ending with "(DEMO)" while in demo mode. After generation, check that the formatted balance string (for example `Rs 2,300`) appears verbatim. If it does not, use the fixed template in `services/reminders.py`.
+
+
+## Hands-free mode (default since 12 Dec)
+
+`AUTO_POST=true` (default). After the model and the code checks run, an entry is saved straight to the ledger, with no tap, only when **all** of these hold:
+
+- the customer match is certain: an exact full name, a saved nickname, a phone suffix, the only customer with that first name, or a name the owner chose before;
+- it is a plain udhaar (CREDIT) or jama (PAYMENT), not an adjustment;
+- the amount appears in what was said, and there are no warnings other than a verified self-correction ("1200 nahi 1500").
+
+Everything else waits for the owner exactly as before. That includes two Bilals, a fuzzy or approximate name, a new customer, an unclear direction, or "ka 1200 baqi hai".
+
+**Why this customer.** Every match stores `match.why = {method, confidence, text, considered[]}`.
+- The app shows this on each card.
+- The ledger write's `TXN_POSTED` audit event carries it together with `auto: true`, so the reason stays on record.
+
+**Learning.** When the owner picks between two customers for "Ali", the words they said ("ali") are saved as that customer's nickname and removed from anyone else. Next time "Ali" is saved to that customer hands-free, with the reason "Last time you said 'Ali' you chose Ali Raza". Nicknames can also be edited on the customer page.
+
+**Undo.** `POST /transactions/{id}/undo` posts an equal and opposite adjustment, so the original stays in the append-only ledger. Undo is idempotent and is shown on every saved card. To go back to approving every entry, set `AUTO_POST=false`.

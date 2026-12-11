@@ -73,6 +73,7 @@ export interface Candidate { id: string; name: string; phone_last4: string; bala
 export interface Match {
   status: 'MATCHED' | 'AMBIGUOUS' | 'NOT_FOUND'
   customer_id?: string; name?: string; candidates?: Candidate[]; chosen_by_owner?: boolean
+  why?: { method: string; confidence: 'high' | 'low' | 'none'; text: string; considered: { id: string; name: string; phone_last4: string; score?: number }[] }
 }
 
 export interface ProposalItem {
@@ -81,6 +82,7 @@ export interface ProposalItem {
   needs_clarification: boolean; clarification_reason: string | null; warnings: string[]; evidence: string
   correction: { from: number; to: number } | null; can_approve: boolean; dropped: boolean
   posted_transaction_id: string | null
+  auto_posted?: boolean; undone?: boolean
 }
 
 export interface Proposal {

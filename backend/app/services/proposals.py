@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.context import Context
 from app.errors import AppError, not_found
+from app.config import get_settings
 from app.models import Customer, PendingProposal, Transaction
 from app.services import ai_extractor, audit_service, ledger_service
 from app.services.matcher import Candidate, match
@@ -138,7 +139,25 @@ def interpret(db: Session, ctx: Context, text: str, source: str = "TEXT",
                       new_value={"source": source, "text": text, "items": len(items),
                                  "provider": ai_extractor.last_provider.get()})
     db.commit()
+
+    auto = [i["index"] for i in items if auto_ok(i)] if get_settings().auto_post else []
+    if auto:
+        data = dict(prop.parsed_json)
+        data["items"] = [dict(i, auto_posted=i["index"] in auto) for i in items]
+        prop.parsed_json = data
+        db.commit()
+        approve(db, ctx, prop.id, auto, auto=True)
+        db.refresh(prop)
     return prop
+
+
+def auto_ok(item: dict) -> bool:
+    """Hands-free only when nothing is uncertain: a certain customer match, a plain credit or payment,
+    the amount is in what was said, and no warning at all except a verified self-correction."""
+    why = item["match"].get("why") or {}
+    return (item["can_approve"] and why.get("confidence") == "high"
+            and item["type"] in ("CREDIT", "PAYMENT")
+            and all(w == "SELF_CORRECTION_APPLIED" for w in item["warnings"]))
 
 
 def get(db: Session, ctx: Context, proposal_id, lock: bool = False) -> PendingProposal:
@@ -158,6 +177,25 @@ def get(db: Session, ctx: Context, proposal_id, lock: bool = False) -> PendingPr
 def _posted(db: Session, proposal_id) -> dict[int, Transaction]:
     rows = db.scalars(select(Transaction).where(Transaction.proposal_id == proposal_id))
     return {t.proposal_item: t for t in rows}
+
+
+def remember_choice(db: Session, ctx: Context, mention: str, chosen: Customer) -> bool:
+    """When the owner picks who “Bilal” meant, save what they said as that customer's nickname and
+    take it off anyone else, so the same words are matched hands-free next time. Returns True if saved."""
+    said = " ".join(mention.lower().split())
+    if not said or said == chosen.name.lower() or len(said) > 60:
+        return False
+    for c in db.scalars(select(Customer).where(Customer.shop_id == ctx.shop_id)):
+        aliases = list(c.aliases or [])
+        if c.id == chosen.id and said not in aliases:
+            c.aliases = aliases + [said]
+            audit_service.log(db, ctx, "CUSTOMER_UPDATED", customer_id=c.id, old_value={"aliases": aliases},
+                              new_value={"aliases": c.aliases, "learned_from": said})
+        elif c.id != chosen.id and said in aliases:
+            c.aliases = [a for a in aliases if a != said]
+            audit_service.log(db, ctx, "CUSTOMER_UPDATED", customer_id=c.id, old_value={"aliases": aliases},
+                              new_value={"aliases": c.aliases, "unlearned": said})
+    return True
 
 
 EDITABLE = {"customer_id", "amount", "type", "direction", "reason", "note", "dropped"}
@@ -184,9 +222,15 @@ def edit(db: Session, ctx: Context, proposal_id, edits: list[dict]) -> PendingPr
                 continue
             if k == "customer_id":
                 c = ledger_service.get_customer(db, ctx, v)
+                was = item["match"]
+                learned = remember_choice(db, ctx, item.get("customer_mention") or "", c)
                 item["customer_id"] = str(c.id)
                 item["match"] = {"status": "MATCHED", "customer_id": str(c.id), "name": c.name,
-                                 "chosen_by_owner": True, "warnings": []}
+                                 "chosen_by_owner": True, "warnings": [],
+                                 "why": {"method": "owner_choice", "confidence": "high",
+                                         "text": f"You chose {c.name} for “{item.get('customer_mention')}”"
+                                                 + (". Next time it will pick them by itself" if learned else ""),
+                                         "considered": (was.get("why") or {}).get("considered", [])}}
             elif k == "type":
                 if v not in ("CREDIT", "PAYMENT", "ADJUSTMENT"):
                     raise AppError(400, "INVALID_TYPE", "type must be CREDIT, PAYMENT or ADJUSTMENT")
@@ -215,7 +259,7 @@ def edit(db: Session, ctx: Context, proposal_id, edits: list[dict]) -> PendingPr
 
 
 def approve(db: Session, ctx: Context, proposal_id, item_indexes: list[int] | None,
-            idempotency_key: str | None = None) -> dict:
+            idempotency_key: str | None = None, auto: bool = False) -> dict:
     p = get(db, ctx, proposal_id, lock=True)
     items = p.parsed_json["items"]
     if item_indexes is None:
@@ -241,6 +285,7 @@ def approve(db: Session, ctx: Context, proposal_id, item_indexes: list[int] | No
             db, ctx, customer_id=it["customer_id"], type_=it["type"], amount=it["amount"],
             note=it.get("note"), direction=it.get("direction") if it["type"] == "ADJUSTMENT" else None,
             reason=it.get("reason"), proposal_id=p.id, proposal_item=idx,
+            extra={"auto": auto, "said": it.get("customer_mention"), "why": it["match"].get("why")},
         )
         posted[idx] = txn
 
@@ -282,6 +327,9 @@ def latest_pending(db: Session, ctx: Context) -> PendingProposal | None:
 
 def serialize(db: Session, p: PendingProposal) -> dict:
     posted = _posted(db, p.id)
+    undone = set(db.scalars(select(Transaction.adjusts_txn_id).where(
+        Transaction.adjusts_txn_id.in_([t.id for t in posted.values()]),
+        Transaction.reason.like("Undo%")))) if posted else set()
     items = []
     for it in p.parsed_json["items"]:
         m = it["match"]
@@ -297,6 +345,8 @@ def serialize(db: Session, p: PendingProposal) -> dict:
             "can_approve": it["can_approve"] and it["index"] not in posted,
             "dropped": it.get("dropped", False),
             "posted_transaction_id": posted[it["index"]].id if it["index"] in posted else None,
+            "auto_posted": bool(it.get("auto_posted")) and it["index"] in posted,
+            "undone": it["index"] in posted and posted[it["index"]].id in undone,
         })
     return {
         "proposal_id": p.id, "status": p.status, "source": p.source, "source_text": p.source_text,

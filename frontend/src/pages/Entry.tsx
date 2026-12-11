@@ -106,7 +106,7 @@ export function Entry() {
           </Button>
           {(text || proposal || answer) && <Button kind="secondary" onClick={reset}>Clear</Button>}
         </div>
-        <p className="text-xs text-white/45">Nothing is saved until you approve it.</p>
+        <p className="text-xs text-white/45">Clear entries save by themselves. Anything unsure waits for you, and every entry has Undo.</p>
         {!text && (
           <details className="text-sm text-white/60">
             <summary className="cursor-pointer select-none">Examples</summary>

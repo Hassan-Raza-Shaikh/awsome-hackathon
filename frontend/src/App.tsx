@@ -56,7 +56,7 @@ function Layout() {
       </main>
       <Toaster />
       <footer className="no-print mx-auto max-w-3xl px-4 pb-4 text-xs text-white/40">
-        Demo shop, all names and numbers are fictional. AI suggests, you approve, the ledger does the maths.{' '}
+        Demo shop, all names and numbers are fictional. AI understands, code checks and saves, you can always undo.{' '}
         <Link to="/audit" className="underline hover:text-white/70">Audit log</Link>
       </footer>
       <nav className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-white/10 bg-zinc-950 pb-[env(safe-area-inset-bottom)] sm:hidden">

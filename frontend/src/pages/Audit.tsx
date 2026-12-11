@@ -16,7 +16,11 @@ const ICON: Record<string, string> = {
 function describe(e: AuditEvent): string {
   const v = (e.new_value ?? {}) as Record<string, unknown>
   switch (e.event_type) {
-    case 'TXN_POSTED': return `${v.type} ${rs(v.amount as number)}${v.note ? ` · ${v.note}` : ''}`
+    case 'TXN_POSTED': {
+      const why = v.why as { text?: string } | undefined
+      return `${v.type} ${rs(v.amount as number)}${v.note ? ` · ${v.note}` : ''}${v.auto ? ' · saved automatically' : ''}${why?.text ? ` · ${why.text}` : ''}`
+    }
+    case 'CUSTOMER_UPDATED': return v.learned_from ? `Learned: “${v.learned_from}” means this customer` : v.unlearned ? `No longer “${v.unlearned}”` : 'Details updated'
     case 'TXN_ADJUSTED': return `${v.direction === 'INCREASE' ? '+' : '−'}${rs(v.amount as number)} · ${e.reason ?? ''}`
     case 'PROPOSAL_CREATED': return `“${v.text}” → ${v.items} proposed (${String(v.source).toLowerCase()}${v.provider ? `, ${v.provider === 'groq' ? 'Groq fallback' : 'Bedrock'}` : ''})`
     case 'PROPOSAL_EDITED': return `Changed item ${(v.index as number) + 1}`
