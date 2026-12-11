@@ -116,6 +116,6 @@ Every step down must still be a working path. Decide which one you will lead wit
 
 ### Latency fixes
 - Whisper loads when the server starts (`WHISPER_PRELOAD=true`), not on the first voice note.
-- Transcription uses one greedy pass (`WHISPER_BEAM_SIZE=1`) with the language set from the Urdu/English toggle, so there is no language-detection pass and no second retry pass.
+- Transcription uses one greedy pass (`WHISPER_BEAM_SIZE=1`). The language is auto-detected by default (`WHISPER_LANGUAGE=""`), so Urdu, English and a mix of both all work. If the detector returns Hindi script, it re-runs once in Urdu. The Auto / اردو / English toggle can force one language for a voice note.
 - The S3 upload and transcription run in parallel, off the event loop.
 - `/stt` returns `server_ms` and logs it, so slow steps can be measured on the laptop.

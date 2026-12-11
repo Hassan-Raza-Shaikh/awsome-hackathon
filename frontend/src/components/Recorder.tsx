@@ -34,7 +34,7 @@ export function Recorder({ onTranscript, onError, onState, phase = null, onStart
   const [secs, setSecs] = useState(0)
   const [levels, setLevels] = useState<number[]>(() => Array(BARS).fill(0.08))
   const [live, setLive] = useState('')
-  const [lang, setLang] = useState<'ur-PK' | 'en-IN'>('ur-PK')
+  const [lang, setLang] = useState<'auto' | 'ur-PK' | 'en-IN'>('auto')
   const rec = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
   const timer = useRef<number | undefined>(undefined)
@@ -102,7 +102,7 @@ export function Recorder({ onTranscript, onError, onState, phase = null, onStart
       if (SpeechRecognitionCtor) {
         try {
           const s = new SpeechRecognitionCtor()
-          s.lang = lang
+          s.lang = lang === 'auto' ? 'en-IN' : lang  // en-IN captions handle Roman Urdu + English mix
           s.continuous = true
           s.interimResults = true
           s.onresult = (e) => {
@@ -146,7 +146,7 @@ export function Recorder({ onTranscript, onError, onState, phase = null, onStart
     const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'
     const fd = new FormData()
     fd.append('audio', blob, `voice.${ext}`)
-    fd.append('lang', lang)
+    if (lang !== 'auto') fd.append('lang', lang)  // auto: the server detects Urdu / English / a mix
     // give the browser recogniser a moment to deliver its last result
     await new Promise((r) => setTimeout(r, 400))
     try {
@@ -207,12 +207,12 @@ export function Recorder({ onTranscript, onError, onState, phase = null, onStart
         </span>
       )}
       {recording && live && <p className="max-w-md text-center text-lg text-white/90" dir="auto">{live}</p>}
-      {SpeechRecognitionCtor && state === 'idle' && (
+      {state === 'idle' && (
         <div className="flex items-center gap-1 rounded-full border border-line p-1 text-sm">
-          {(['ur-PK', 'en-IN'] as const).map((l) => (
+          {(['auto', 'ur-PK', 'en-IN'] as const).map((l) => (
             <button key={l} onClick={() => setLang(l)}
               className={`rounded-full px-4 py-1.5 font-medium ${lang === l ? 'bg-white/10 text-white' : 'text-muted hover:text-white'}`}>
-              {l === 'ur-PK' ? 'اردو' : 'English'}
+              {l === 'auto' ? 'Auto' : l === 'ur-PK' ? 'اردو' : 'English'}
             </button>
           ))}
         </div>
