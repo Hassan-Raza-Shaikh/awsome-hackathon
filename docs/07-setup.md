@@ -71,13 +71,15 @@ Use one AWS account for the team. Create an IAM user or role for the app with **
 {
   "Version": "2012-10-17",
   "Statement": [
-    { "Effect": "Allow", "Action": ["bedrock:InvokeModel", "bedrock:Converse"], "Resource": "*" },
+    { "Effect": "Allow", "Action": ["bedrock:InvokeModel"], "Resource": "*" },
     { "Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject"], "Resource": "arn:aws:s3:::YOUR-BUCKET/voice/*" }
   ]
 }
 ```
 
 ### Bedrock
+
+> Bedrock now enables a model on the first call from an admin, and newer Claude models need no form. The exact, current commands are in [15-go-live-checklist.md](15-go-live-checklist.md).
 
 1. Pick a region that has Claude models on Bedrock (for example `us-east-1` or `eu-central-1`; check the console for your account).
 2. Bedrock console → Model access / Model catalog → make sure a Claude Haiku-class model is available to your account (some models need a one-time use-case form).

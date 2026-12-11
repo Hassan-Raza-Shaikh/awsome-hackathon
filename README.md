@@ -85,9 +85,15 @@ Then go to the doc for your workstream:
 | [09-demo-script-and-tests.md](docs/09-demo-script-and-tests.md) | Live demo script, hard test inputs, acceptance tests |
 | [10-submission-checklist.md](docs/10-submission-checklist.md) | Everything the hackathon rules require, ticked off |
 | [11-pitch-and-qa.md](docs/11-pitch-and-qa.md) | 3-minute pitch and answers to likely judge questions |
+| [12-submission.md](docs/12-submission.md) | Final Google Form answers: short and long description, AWS services |
+| [13-demo-video-script.md](docs/13-demo-video-script.md) | 2:45 demo video script with timings and voiceover |
+| [14-architecture-diagram.md](docs/14-architecture-diagram.md) | Architecture diagram and where each AWS service is used |
+| [15-go-live-checklist.md](docs/15-go-live-checklist.md) | Exact commands: Bedrock, S3, IAM user, `.env`, tests, Whisper and mic check |
 | [demo-data.md](docs/demo-data.md) | The fictional demo shop and customers to seed |
 
 ## Stack at a glance
+
+![UdhaarOS architecture](docs/architecture.png)
 
 React + Tailwind · FastAPI (Python) · PostgreSQL · **Amazon Bedrock** (extraction and reminder drafts) · **Amazon S3** (voice notes) · **Amazon EC2** (optional hosting) · Whisper (Urdu speech-to-text) · Twilio WhatsApp Sandbox (stretch)
 

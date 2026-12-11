@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/>
+    </marker>
+    <style>
+      .t{font-size:15px;font-weight:600;fill:#0f172a}
+      .s{font-size:12.5px;fill:#475569}
+      .n{font-size:12px;font-weight:700;fill:#fff}
+      .l{font-size:12px;fill:#334155}
+      .lo{font-size:12px;fill:#9a3412;font-weight:600}
+      .box{fill:#fff;stroke:#cbd5e1;stroke-width:1.5}
+      .aws{fill:#fff;stroke:#f59e0b;stroke-width:2}
+      .line{stroke:#334155;stroke-width:1.6;fill:none}
+      .oline{stroke:#c2410c;stroke-width:2;fill:none}
+    </style>
+  </defs>
+
+  <rect width="1200" height="760" fill="#f8fafc"/>
+  <text x="40" y="48" font-size="24" font-weight="700" fill="#0f172a">UdhaarOS architecture</text>
+  <text x="40" y="74" class="s">Voice note in, owner-approved ledger entries out. AI proposes, the owner approves, code calculates. All data is DEMO DATA.</text>
+
+  <!-- Owner column -->
+  <rect x="40" y="110" width="220" height="600" rx="14" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="60" y="138" class="t">Shop owner</text>
+  <rect x="60" y="160" width="180" height="120" rx="10" class="box"/>
+  <text x="76" y="188" class="t">Web app</text>
+  <text x="76" y="210" class="s">React + Tailwind</text>
+  <text x="76" y="230" class="s">Mic recorder, typed entry,</text>
+  <text x="76" y="248" class="s">approve cards, dashboard,</text>
+  <text x="76" y="266" class="s">ledger, audit log</text>
+  <rect x="60" y="310" width="180" height="104" rx="10" class="box"/>
+  <text x="76" y="338" class="t">WhatsApp</text>
+  <text x="76" y="360" class="s">Voice note to Twilio</text>
+  <text x="76" y="378" class="s">sandbox, reply "1" to</text>
+  <text x="76" y="396" class="s">approve (stretch)</text>
+  <rect x="60" y="444" width="180" height="104" rx="10" class="box"/>
+  <text x="76" y="472" class="t">Reminder</text>
+  <text x="76" y="494" class="s">Owner opens wa.me link</text>
+  <text x="76" y="512" class="s">and presses send.</text>
+  <text x="76" y="530" class="s">Nothing auto-sent.</text>
+
+  <!-- App column -->
+  <rect x="330" y="110" width="400" height="600" rx="14" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="350" y="138" class="t">UdhaarOS backend (FastAPI, Python)</text>
+  <text x="350" y="158" class="s">Laptop for the demo, or one EC2 instance behind Caddy</text>
+
+  <rect x="350" y="176" width="360" height="62" rx="10" class="box"/>
+  <text x="366" y="202" class="t">/stt  Speech-to-text</text>
+  <text x="366" y="222" class="s">Whisper on the server (Urdu, Roman Urdu)</text>
+
+  <rect x="350" y="252" width="360" height="62" rx="10" class="box"/>
+  <text x="366" y="278" class="t">/interpret  AI extractor</text>
+  <text x="366" y="298" class="s">Bedrock Converse, tool use, schema check</text>
+
+  <rect x="350" y="328" width="360" height="80" rx="10" class="box"/>
+  <text x="366" y="354" class="t">Deterministic checks</text>
+  <text x="366" y="374" class="s">Number parser: amount must be in the text.</text>
+  <text x="366" y="392" class="s">Correction check. Never guesses between 2 Alis</text>
+
+  <rect x="350" y="422" width="360" height="62" rx="10" class="box"/>
+  <text x="366" y="448" class="t">Proposals + approve</text>
+  <text x="366" y="468" class="s">Nothing posts until the owner approves</text>
+
+  <rect x="350" y="498" width="360" height="62" rx="10" class="box"/>
+  <text x="366" y="524" class="t">Ledger service</text>
+  <text x="366" y="544" class="s">Append-only, integer rupees, SQL balance</text>
+
+  <rect x="350" y="574" width="360" height="62" rx="10" class="box"/>
+  <text x="366" y="600" class="t">Reminders, /ask, reports, audit</text>
+  <text x="366" y="620" class="s">Bedrock drafts, backend checks the balance</text>
+
+  <rect x="350" y="650" width="360" height="48" rx="10" fill="#e0f2fe" stroke="#7dd3fc"/>
+  <text x="366" y="672" class="t">PostgreSQL 16</text>
+  <text x="366" y="690" class="s">ledger, proposals, audit events</text>
+
+  <!-- AWS column -->
+  <rect x="800" y="110" width="360" height="600" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
+  <text x="820" y="138" class="t" fill="#9a3412">AWS (us-east-1)</text>
+
+  <rect x="820" y="160" width="320" height="120" rx="10" class="aws"/>
+  <text x="836" y="188" class="t">Amazon S3</text>
+  <text x="836" y="210" class="s">Private bucket, voice/ prefix</text>
+  <text x="836" y="228" class="s">Every web and WhatsApp voice note</text>
+  <text x="836" y="246" class="s">Block Public Access on, 7-day expiry,</text>
+  <text x="836" y="264" class="s">pre-signed URLs for playback</text>
+
+  <rect x="820" y="300" width="320" height="150" rx="10" class="aws"/>
+  <text x="836" y="328" class="t">Amazon Bedrock</text>
+  <text x="836" y="350" class="s">Claude Haiku via Converse API</text>
+  <text x="836" y="370" class="s">1. Transcript to structured proposals</text>
+  <text x="836" y="388" class="s">   (who, credit or payment, amount)</text>
+  <text x="836" y="406" class="s">2. Polite Roman Urdu reminder drafts</text>
+  <text x="836" y="430" class="s">Only customer names are sent, no phones</text>
+
+  <rect x="820" y="470" width="320" height="92" rx="10" class="aws"/>
+  <text x="836" y="498" class="t">AWS IAM</text>
+  <text x="836" y="520" class="s">Least-privilege policy: bedrock:InvokeModel</text>
+  <text x="836" y="538" class="s">and s3 Put/Get on voice/* only</text>
+
+  <rect x="820" y="582" width="320" height="92" rx="10" fill="#fff" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="836" y="610" class="t">Amazon EC2 (optional hosting)</text>
+  <text x="836" y="632" class="s">t3.small, Docker image, instance role,</text>
+  <text x="836" y="650" class="s">no keys on the box</text>
+
+  <!-- Arrows: owner -> backend -->
+  <path d="M240,205 L350,205" class="line" marker-end="url(#a)"/>
+  <circle cx="295" cy="205" r="11" fill="#4f46e5"/><text x="291" y="209" class="n">1</text>
+  <path d="M240,360 C300,360 300,215 350,215" class="line" marker-end="url(#a)"/>
+  <path d="M350,455 L240,455" class="line" marker-end="url(#a)"/>
+  <circle cx="295" cy="455" r="11" fill="#4f46e5"/><text x="291" y="459" class="n">5</text>
+  <text x="252" y="440" class="l">approve card</text>
+  <path d="M350,605 C300,605 300,500 240,500" class="line" marker-end="url(#a)"/>
+  <text x="250" y="596" class="l">reminder</text>
+
+  <!-- backend -> AWS -->
+  <path d="M710,200 C760,200 770,215 820,215" class="oline" marker-end="url(#o)"/>
+  <circle cx="765" cy="206" r="11" fill="#c2410c"/><text x="761" y="210" class="n">2</text>
+  <text x="732" y="188" class="lo">audio</text>
+  <path d="M710,283 C760,283 770,360 820,360" class="oline" marker-end="url(#o)"/>
+  <circle cx="765" cy="322" r="11" fill="#c2410c"/><text x="761" y="326" class="n">3</text>
+  <text x="722" y="270" class="lo">transcript</text>
+  <path d="M710,605 C770,605 770,420 820,420" class="oline" marker-end="url(#o)"/>
+  <text x="716" y="566" class="lo">draft</text>
+
+  <!-- internal flow -->
+  <path d="M530,238 L530,252" class="line" marker-end="url(#a)"/>
+  <path d="M530,314 L530,328" class="line" marker-end="url(#a)"/>
+  <circle cx="555" cy="320" r="11" fill="#4f46e5"/><text x="551" y="324" class="n">4</text>
+  <path d="M530,408 L530,422" class="line" marker-end="url(#a)"/>
+  <path d="M530,484 L530,498" class="line" marker-end="url(#a)"/>
+  <circle cx="555" cy="491" r="11" fill="#4f46e5"/><text x="551" y="495" class="n">6</text>
+  <path d="M530,560 L530,574" class="line" marker-end="url(#a)"/>
+
+  <!-- legend -->
+  <text x="40" y="738" class="s">1 owner speaks or types  ·  2 audio saved to S3, Whisper transcribes  ·  3 Bedrock proposes entries  ·  4 code checks amount, correction, customer  ·  5 owner approves  ·  6 ledger posts, SQL balance</text>
+</svg>
