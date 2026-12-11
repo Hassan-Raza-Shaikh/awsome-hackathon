@@ -2,6 +2,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +37,17 @@ class Settings(BaseSettings):
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_timeout_s: int = 15
     ai_primary: str = "bedrock"  # "bedrock" (default, AWS-first) or "groq"
+
+    @field_validator("groq_api_key", mode="before")
+    @classmethod
+    def _clean_groq_key(cls, v):
+        # Common .env slips: quotes, spaces, or "Bearer " pasted in with the key.
+        v = (v or "").strip().strip("'\"").strip()
+        return v[7:].strip() if v.lower().startswith("bearer ") else v
+
+    @property
+    def groq_key_looks_valid(self) -> bool:
+        return self.groq_api_key.startswith("gsk_") and len(self.groq_api_key) > 20
 
     whisper_model: str = "small"
 

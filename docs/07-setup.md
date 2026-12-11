@@ -67,17 +67,21 @@ Set `VITE_API_URL=http://localhost:8000/api` in `frontend/.env.local`.
 
 Use one AWS account for the team. Create an IAM user or role for the app with **only** these permissions, and use a named profile (`AWS_PROFILE=udhaar`) rather than pasting keys into code.
 
+If you sign in locally with `aws login` (the browser-based login profiles), boto3 needs the CRT extra: `pip install "botocore[crt]"` in the venv. EC2 instance roles and plain access-key profiles do not need it.
+
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
-    { "Effect": "Allow", "Action": ["bedrock:InvokeModel", "bedrock:Converse"], "Resource": "*" },
+    { "Effect": "Allow", "Action": ["bedrock:InvokeModel"], "Resource": "*" },
     { "Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject"], "Resource": "arn:aws:s3:::YOUR-BUCKET/voice/*" }
   ]
 }
 ```
 
 ### Bedrock
+
+> We use Claude Haiku 4.5 (`us.anthropic.claude-haiku-4-5-20251001-v1:0`). It needs the one-time Anthropic use-case form, then an admin makes the first call. The exact, current commands are in [15-go-live-checklist.md](15-go-live-checklist.md).
 
 1. Pick a region that has Claude models on Bedrock (for example `us-east-1` or `eu-central-1`; check the console for your account).
 2. Bedrock console → Model access / Model catalog → make sure a Claude Haiku-class model is available to your account (some models need a one-time use-case form).

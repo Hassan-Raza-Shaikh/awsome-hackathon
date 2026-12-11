@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api'
 
 const MAX_SECONDS = 60
-const BARS = 32
+const BARS = 20
 
 type SR = {
   lang: string; continuous: boolean; interimResults: boolean
@@ -149,54 +149,52 @@ export function Recorder({ onTranscript, onError, onState }: {
       const key = (err.details?.audio_s3_key as string | undefined) ?? null
       const fallback = browserText.current || live
       if (fallback) onTranscript(fallback, key, 'browser')
-      else onError(`${err.message}${SpeechRecognitionCtor ? '' : ' (Browser speech recognition is not available here; use Chrome for the fallback.)'}`)
+      else if (err.code === 'AUDIO_UNREADABLE') onError(err.message)
+      else onError(`${err.message}${SpeechRecognitionCtor ? '' : ' You can type the entry instead.'}`)
     } finally {
       setState('idle')
     }
   }
 
   const recording = state === 'recording'
+  const uploading = state === 'uploading'
   return (
     <div className="space-y-3">
-      <button onClick={state === 'idle' ? start : recording ? stop : undefined} disabled={state === 'uploading'}
-        className={`group relative flex h-28 w-full items-center gap-5 overflow-hidden rounded-3xl px-6 text-left transition ${recording
-          ? 'bg-gradient-to-br from-rose-500 to-orange-500 shadow-[0_20px_60px_-15px_rgb(244_63_94/0.8)]'
-          : state === 'uploading' ? 'bg-white/10' : 'bg-gradient-to-br from-emerald-300 via-teal-300 to-cyan-400 shadow-[0_20px_60px_-20px_rgb(45_212_191/0.9)] hover:brightness-105'}`}>
-        <span className={`relative grid h-16 w-16 shrink-0 place-items-center rounded-full ${recording ? 'bg-white text-rose-600' : state === 'uploading' ? 'bg-white/10 text-white' : 'bg-emerald-950 text-emerald-300'}`}>
-          {recording && <span className="absolute inset-0 animate-ping rounded-full bg-white/50" />}
-          {state === 'uploading'
-            ? <span className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
+      <button onClick={state === 'idle' ? start : recording ? stop : undefined} disabled={uploading}
+        className={`flex w-full flex-col items-center gap-3 rounded-2xl px-4 py-6 transition ${recording
+          ? 'bg-rose-500 text-white' : uploading ? 'bg-white/10 text-white' : 'bg-emerald-400 text-emerald-950 hover:bg-emerald-300'}`}>
+        <span className={`grid h-20 w-20 place-items-center rounded-full ${recording ? 'bg-white text-rose-600' : uploading ? 'bg-white/10' : 'bg-emerald-950 text-emerald-300'}`}>
+          {uploading
+            ? <span className="h-7 w-7 animate-spin rounded-full border-2 border-white border-t-transparent" />
             : recording
-              ? <span className="relative h-5 w-5 rounded-md bg-rose-600" />
-              : <svg viewBox="0 0 24 24" className="relative h-7 w-7" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z" /></svg>}
+              ? <span className="h-7 w-7 rounded-md bg-rose-600" />
+              : <svg viewBox="0 0 24 24" className="h-9 w-9" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z" /></svg>}
         </span>
-        <span className={`min-w-0 ${recording || state === 'uploading' ? 'text-white' : 'text-emerald-950'}`}>
+        <span className="text-center">
           <span className="block text-xl font-extrabold">
-            {recording ? `Sun rahe hain… ${secs}s` : state === 'uploading' ? 'Transcribing…' : 'Bolo · Tap to speak'}
+            {recording ? `Sun rahe hain… ${secs}s` : uploading ? 'Likh rahe hain…' : 'Tap karke bolein'}
           </span>
-          <span className="block text-sm opacity-75">
-            {recording ? 'Tap again to stop' : state === 'uploading' ? 'Saving to Amazon S3, then Whisper' : `Urdu, Roman Urdu or English · up to ${MAX_SECONDS}s`}
+          <span className="block text-sm opacity-80">
+            {recording ? 'Tap again to stop' : uploading ? 'Turning your voice into text' : 'Tap to speak · Urdu or English'}
           </span>
         </span>
         {recording && (
-          <span className="ml-auto hidden h-14 items-center gap-[3px] sm:flex" aria-hidden>
+          <span className="flex h-8 items-center gap-[3px]" aria-hidden>
             {levels.map((l, i) => (
-              <span key={i} className="w-[3px] rounded-full bg-white/90 transition-[height] duration-75" style={{ height: `${Math.round(l * 56)}px` }} />
+              <span key={i} className="w-1 rounded-full bg-white/90" style={{ height: `${Math.round(l * 32)}px` }} />
             ))}
           </span>
         )}
       </button>
       {recording && live && (
-        <p className="animate-rise rounded-2xl bg-white/5 px-4 py-2 text-sm text-white/80 ring-1 ring-white/10" dir="auto">
-          <span className="eyebrow mr-2">Live</span>{live}
-        </p>
+        <p className="rounded-xl bg-white/5 px-4 py-2 text-sm text-white/80" dir="auto">{live}</p>
       )}
       {SpeechRecognitionCtor && state === 'idle' && (
-        <div className="flex items-center justify-end gap-2 text-xs text-white/45">
-          Live captions:
+        <div className="flex items-center justify-center gap-2 text-sm text-white/55">
+          Bolne ki zabaan:
           {(['ur-PK', 'en-IN'] as const).map((l) => (
             <button key={l} onClick={() => setLang(l)}
-              className={`rounded-full px-2.5 py-1 font-semibold ring-1 ${lang === l ? 'bg-white/10 text-white ring-white/20' : 'ring-transparent hover:text-white'}`}>
+              className={`rounded-full px-3 py-1 font-semibold ${lang === l ? 'bg-white/10 text-white' : 'hover:text-white'}`}>
               {l === 'ur-PK' ? 'اردو' : 'English'}
             </button>
           ))}
