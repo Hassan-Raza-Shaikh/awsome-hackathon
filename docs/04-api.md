@@ -216,3 +216,12 @@ Twilio form-encoded (`From`, `Body`, `NumMedia`, `MediaUrl0`, `MediaContentType0
 4. For a "1" or "2" reply: approve or reject the owner's latest pending proposal (idempotency key = `MessageSid`).
 5. For other text: treat it as text input to `/interpret`.
 6. Respond within Twilio's timeout. Do the slow work in a background task and send the reply via the REST API.
+
+## Export (CSV)
+
+- `GET /api/export/customers.csv` returns one row per active customer: phone, nicknames, balance, opening balance, last payment, days since payment, and status (Overdue, Active or Settled).
+- `GET /api/export/ledger.csv?from=YYYY-MM-DD&to=YYYY-MM-DD&customer_id=…` returns ledger entries, oldest first. All parameters are optional.
+  - Columns: date (PKT), customer, type, amount, change to balance, balance after, note, correction reason, source, saved automatically, name said, why this customer, AI provider, recorded by, entry ID.
+  - A `customer_id` from another shop returns 404.
+
+Both files are UTF-8 with a BOM, so Excel shows Urdu names correctly. Text cells that start with `= + - @` are prefixed with `'` so that they cannot run as formulas.

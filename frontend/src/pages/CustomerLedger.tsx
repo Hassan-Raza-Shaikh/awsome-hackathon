@@ -46,7 +46,10 @@ export function CustomerLedger() {
           <Button kind="secondary" onClick={() => setEntry('CREDIT')} className="!text-[#fb923c]">+ Udhaar diya</Button>
           <Button kind="secondary" onClick={() => setEntry('PAYMENT')} className="!text-[#22d3ee]">− Paise mile</Button>
           <Button kind="whatsapp" disabled={c.balance <= 0} onClick={() => setReminding(true)} className="disabled:opacity-40">WhatsApp reminder</Button>
-          <Link to={`/customers/${id}/statement`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-panel px-4 text-sm font-medium hover:bg-white/[0.06]">Statement</Link>
+          <div className="grid grid-cols-2 gap-2">
+            <Link to={`/customers/${id}/statement`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-panel px-3 text-sm font-medium hover:bg-white/[0.06]">Statement</Link>
+            <a href={`/api/export/ledger.csv?customer_id=${id}`} download className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-panel px-3 text-sm font-medium hover:bg-white/[0.06]">Export CSV</a>
+          </div>
         </div>
       </Card>
 

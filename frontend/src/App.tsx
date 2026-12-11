@@ -8,14 +8,16 @@ import { Entry } from './pages/Entry'
 import { ProposalPage } from './pages/ProposalPage'
 import { StatementPage } from './pages/Statement'
 import { Audit } from './pages/Audit'
+import { ExportPage } from './pages/Export'
 
 const NAV = [
   { to: '/', label: 'Overview', short: 'Home', icon: 'M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
   { to: '/entry', label: 'New entry', short: 'Bolo', icon: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm6-3a6 6 0 0 1-12 0m6 6v3' },
   { to: '/customers', label: 'Customers', short: 'Customers', icon: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1m6.5-9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM21 19v-1a4 4 0 0 0-3-3.87M15.5 3.13a3.5 3.5 0 0 1 0 6.74' },
+  { to: '/export', label: 'Export', short: 'Export', icon: 'M12 4v11m0 0-4-4m4 4 4-4M5 19h14' },
   { to: '/audit', label: 'Activity log', short: 'Log', icon: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9h6m-6 4h4' },
 ]
-const TITLES: [RegExp, string][] = [[/^\/$/, 'Overview'], [/^\/entry/, 'New entry'], [/^\/customers\/./, 'Customer'], [/^\/customers/, 'Customers'], [/^\/audit/, 'Activity log'], [/^\/p\//, 'Review entry']]
+const TITLES: [RegExp, string][] = [[/^\/$/, 'Overview'], [/^\/entry/, 'New entry'], [/^\/customers\/./, 'Customer'], [/^\/customers/, 'Customers'], [/^\/audit/, 'Activity log'], [/^\/export/, 'Export'], [/^\/p\//, 'Review entry']]
 
 function Icon({ d, className = 'h-4 w-4' }: { d: string; className?: string }) {
   return (
@@ -108,6 +110,7 @@ export default function App() {
         <Route path="/customers/:id" element={<CustomerLedger />} />
         <Route path="/p/:id" element={<ProposalPage />} />
         <Route path="/audit" element={<Audit />} />
+        <Route path="/export" element={<ExportPage />} />
         <Route path="*" element={<p>Page not found. <Link className="underline" to="/">Go home</Link></p>} />
       </Route>
     </Routes>

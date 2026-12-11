@@ -166,6 +166,7 @@ export function Dashboard() {
           <ServiceBadge on={s.groq_enabled} label="Groq backup" />
           <ServiceBadge on={s.s3_enabled} label="Amazon S3" />
           <ServiceBadge on={s.stt_installed} label="Whisper" />
+          <Link to="/export" className="badge border-line text-muted hover:text-white md:hidden">Export data →</Link>
           <Link to="/audit" className="badge border-line text-muted hover:text-white md:hidden">Activity log →</Link>
         </div>
       )}
