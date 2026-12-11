@@ -1,0 +1,55 @@
+"""Settings read from the environment / .env (see .env.example)."""
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Fixed IDs so `.env` stays valid across `seed --reset`.
+DEFAULT_SHOP_ID = "00000000-0000-4000-8000-000000000001"
+DEFAULT_OWNER_ID = "00000000-0000-4000-8000-000000000002"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(str(REPO_ROOT / ".env"), ".env"), extra="ignore"
+    )
+
+    database_url: str = "postgresql+psycopg://udhaar:udhaar@localhost:5432/udhaaros"
+    demo_shop_id: str = ""
+    demo_owner_id: str = ""
+    app_timezone: str = "Asia/Karachi"
+    max_txn_amount: int = 500_000
+    cors_origins: str = "http://localhost:5173"
+    public_base_url: str = "http://localhost:8000"
+
+    aws_region: str = "us-east-1"
+    aws_profile: str = ""
+    bedrock_model_id: str = ""
+    bedrock_timeout_s: int = 15
+    s3_bucket: str = ""
+
+    whisper_model: str = "small"
+
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_whatsapp_from: str = "whatsapp:+14155238886"
+    owner_whatsapp: str = ""
+
+    @property
+    def shop_id(self) -> str:
+        return self.demo_shop_id or DEFAULT_SHOP_ID
+
+    @property
+    def owner_id(self) -> str:
+        return self.demo_owner_id or DEFAULT_OWNER_ID
+
+    @property
+    def cors_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

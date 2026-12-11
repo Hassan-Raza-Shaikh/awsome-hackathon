@@ -1,0 +1,225 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { api, newKey, type Customer, type Ledger, type LedgerEntry, type ReminderDraft } from '../api'
+import { Avatar, Button, Card, ErrorBanner, inputCls, Modal, Money, Spinner, TypePill } from '../components/ui'
+import { useAsync } from '../components/useAsync'
+import { ago, rs, when, day } from '../format'
+import { toast } from '../components/toast'
+import { BalanceChart } from '../components/TrendChart'
+
+export function CustomerLedger() {
+  const { id = '' } = useParams()
+  const cust = useAsync(() => api.get<Customer>(`/customers/${id}`), [id])
+  const led = useAsync(() => api.get<Ledger>(`/customers/${id}/ledger`), [id])
+  const [entry, setEntry] = useState<'CREDIT' | 'PAYMENT' | null>(null)
+  const [adjusting, setAdjusting] = useState<LedgerEntry | null>(null)
+  const [reminding, setReminding] = useState(false)
+  const reload = () => { void cust.reload(); void led.reload() }
+
+  if (cust.error) return <ErrorBanner error={cust.error} />
+  if (!cust.data || !led.data) return <Spinner label="Loading ledger…" />
+  const c = cust.data
+  const entries = [...led.data.entries].reverse()
+
+  return (
+    <div className="space-y-4">
+      <Link to="/customers" className="text-sm text-emerald-300">← Customers</Link>
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-4">
+            <Avatar name={c.name} size="lg" />
+            <div>
+            <h1 className="text-3xl font-extrabold tracking-tight">{c.name}</h1>
+            <div className="text-sm text-white/50">{c.phone} {c.aliases.length > 0 && `· aka ${c.aliases.join(', ')}`}</div>
+            <div className="text-sm text-white/50">Last payment {ago(c.last_payment_at)}</div>
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-xs font-semibold uppercase text-white/50">Balance owed · Baqi</div>
+            <Money value={c.balance} className={`text-4xl font-extrabold tracking-tight ${c.balance > 0 ? 'text-orange-300' : 'text-cyan-300'}`} />
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Button kind="secondary" onClick={() => setEntry('CREDIT')}>➕ Udhaar (credit)</Button>
+          <Button kind="secondary" onClick={() => setEntry('PAYMENT')}>💵 Jama (payment)</Button>
+          <Button kind="secondary" disabled={c.balance <= 0} onClick={() => setReminding(true)}>📲 Remind</Button>
+          <Link to={`/customers/${id}/statement`} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-white/5 px-4 text-sm font-semibold ring-1 ring-white/10 hover:bg-white/5">🧾 Statement</Link>
+        </div>
+      </Card>
+
+      {led.data.entries.length > 1 && (
+        <Card>
+          <div className="eyebrow mb-2">Balance over time</div>
+          <BalanceChart points={led.data.entries.map((e) => ({ at: e.occurred_at, balance: e.running_balance,
+            label: `${day(e.occurred_at)} · ${e.type === 'CREDIT' ? 'Udhaar' : e.type === 'PAYMENT' ? 'Jama' : 'Adjustment'} ${rs(e.amount)}` }))} />
+        </Card>
+      )}
+
+      <Card className="p-0 overflow-hidden">
+        <div className="flex items-center justify-between px-4 pt-4">
+          <h2 className="font-bold">Ledger · Khata</h2>
+          <span className="text-xs text-white/50">Newest first. Balance = opening + approved entries.</span>
+        </div>
+        <ul className="mt-2 divide-y divide-white/5">
+          {entries.map((e) => (
+            <li key={e.id} className="flex items-start justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <TypePill type={e.type} direction={e.direction} />
+                  <span className="text-xs text-white/50">{when(e.occurred_at)} · {e.approved_by} · {e.source === 'MANUAL' ? 'manual' : e.source === 'WEB_VOICE' ? '🎙️ voice' : e.source === 'WHATSAPP' ? '💬 WhatsApp' : 'text'}</span>
+                </div>
+                {e.note && <div className="mt-1 text-sm">{e.note}</div>}
+                {e.reason && <div className="mt-1 text-sm text-amber-200">Reason: {e.reason}</div>}
+                {e.adjusts_txn_id && <div className="text-xs text-white/50">Corrects an earlier entry (original kept)</div>}
+                {e.type !== 'ADJUSTMENT' && (
+                  <button className="mt-1 text-xs font-semibold text-emerald-300 underline" onClick={() => setAdjusting(e)}>Adjust</button>
+                )}
+              </div>
+              <div className="shrink-0 text-right">
+                <div className={`font-bold tabular-nums ${e.signed_amount > 0 ? 'text-orange-300' : 'text-cyan-300'}`}>
+                  {e.signed_amount > 0 ? '+' : '−'}{rs(Math.abs(e.signed_amount))}
+                </div>
+                <div className="text-xs tabular-nums text-white/50">bal {rs(e.running_balance)}</div>
+              </div>
+            </li>
+          ))}
+          <li className="flex justify-between px-4 py-3 text-sm text-white/50">
+            <span>Opening balance</span><Money value={led.data.opening_balance} />
+          </li>
+        </ul>
+      </Card>
+
+      {entry && <ManualEntry customer={c} type={entry} onClose={() => setEntry(null)} onDone={() => { setEntry(null); reload() }} />}
+      {adjusting && <AdjustDialog entry={adjusting} onClose={() => setAdjusting(null)} onDone={() => { setAdjusting(null); reload() }} />}
+      {reminding && <ReminderDialog customer={c} onClose={() => setReminding(false)} />}
+    </div>
+  )
+}
+
+function ManualEntry({ customer, type, onClose, onDone }: { customer: Customer; type: 'CREDIT' | 'PAYMENT'; onClose: () => void; onDone: () => void }) {
+  const [amount, setAmount] = useState('')
+  const [note, setNote] = useState('')
+  const [key] = useState(newKey)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const r = await api.post<{ new_balance: number }>('/transactions', { customer_id: customer.id, type, amount: Number(amount), note: note || null, idempotency_key: key })
+      toast(`${type === 'CREDIT' ? 'Udhaar' : 'Jama'} ${rs(Number(amount))} saved · new balance ${rs(r.new_balance)}`)
+      onDone()
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal title={`${type === 'CREDIT' ? 'Udhaar · Credit' : 'Jama · Payment'} for ${customer.name}`} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3">
+        <input className={`${inputCls} text-2xl font-bold`} inputMode="numeric" autoFocus required placeholder="Rs"
+          value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} />
+        <input className={inputCls} placeholder={type === 'CREDIT' ? 'Kya saman? (optional)' : 'Note (optional)'} value={note} onChange={(e) => setNote(e.target.value)} />
+        {amount && (
+          <p className="text-sm text-white/60">
+            New balance will be <b>{rs(customer.balance + (type === 'CREDIT' ? 1 : -1) * Number(amount))}</b> (the server recomputes it).
+          </p>
+        )}
+        <ErrorBanner error={error} />
+        <Button type="submit" disabled={busy || !amount} className="w-full">Save entry</Button>
+      </form>
+    </Modal>
+  )
+}
+
+function AdjustDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose: () => void; onDone: () => void }) {
+  const [direction, setDirection] = useState<'INCREASE' | 'DECREASE'>(entry.type === 'CREDIT' ? 'DECREASE' : 'INCREASE')
+  const [amount, setAmount] = useState('')
+  const [correct, setCorrect] = useState('')
+  const [reason, setReason] = useState('')
+  const [key] = useState(newKey)
+  const [error, setError] = useState<string | null>(null)
+  function fromCorrect(v: string) {
+    setCorrect(v)
+    const n = Number(v)
+    if (!v || !Number.isInteger(n)) return
+    const diff = n - entry.amount
+    if (diff === 0) { setAmount(''); return }
+    // a smaller credit or larger payment means the customer owes less
+    const owesMore = entry.type === 'CREDIT' ? diff > 0 : diff < 0
+    setDirection(owesMore ? 'INCREASE' : 'DECREASE')
+    setAmount(String(Math.abs(diff)))
+    if (!reason) setReason(`${entry.amount} likha tha, asal mein ${n} tha`)
+  }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    try {
+      const r = await api.post<{ new_balance: number }>(`/transactions/${entry.id}/adjust`, { direction, amount: Number(amount), reason, idempotency_key: key })
+      toast(`Adjustment posted · original kept · new balance ${rs(r.new_balance)}`)
+      onDone()
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+  return (
+    <Modal title="Correct an entry · Durusti" onClose={onClose}>
+      <p className="mb-3 text-sm text-white/60">
+        Original: <TypePill type={entry.type} /> <b>{rs(entry.amount)}</b> on {when(entry.occurred_at)}. It stays in the ledger; the correction is a new entry with a reason.
+      </p>
+      <form onSubmit={submit} className="space-y-3">
+        <label className="block text-sm font-medium">What should it have been? (optional helper)
+          <input className={inputCls} inputMode="numeric" placeholder="Correct amount" value={correct} onChange={(e) => fromCorrect(e.target.value.replace(/[^\d]/g, ''))} />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <select className={inputCls} value={direction} onChange={(e) => setDirection(e.target.value as 'INCREASE' | 'DECREASE')}>
+            <option value="DECREASE">Owes less (−)</option>
+            <option value="INCREASE">Owes more (+)</option>
+          </select>
+          <input className={inputCls} inputMode="numeric" required placeholder="Adjustment Rs" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} />
+        </div>
+        <input className={inputCls} required placeholder="Reason (required) · Wajah" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <ErrorBanner error={error} />
+        <Button type="submit" disabled={!amount || !reason.trim()} className="w-full">Post adjustment</Button>
+      </form>
+    </Modal>
+  )
+}
+
+function ReminderDialog({ customer, onClose }: { customer: Customer; onClose: () => void }) {
+  const draft = useAsync(() => api.post<ReminderDraft>(`/customers/${customer.id}/reminders/draft`, { tone: 'polite' }), [customer.id])
+  const [text, setText] = useState<string | null>(null)
+  const [opened, setOpened] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const value = text ?? draft.data?.draft_text ?? ''
+  async function open() {
+    if (!draft.data) return
+    try {
+      const r = await api.post<{ wa_link: string | null }>(`/reminders/${draft.data.reminder_id}/open`, { final_text: value })
+      if (r.wa_link) { window.open(r.wa_link, '_blank', 'noopener'); toast('Opened in WhatsApp · logged in audit') }
+      else setError('This customer has no phone number.')
+      setOpened(true)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+  return (
+    <Modal title={`Reminder for ${customer.name}`} onClose={onClose}>
+      {draft.loading && <Spinner label="Drafting a polite reminder…" />}
+      <ErrorBanner error={draft.error ?? error} />
+      {draft.data && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-x-4 text-sm text-white/60">
+            <span>Balance (from ledger): <b>{rs(draft.data.balance)}</b></span>
+            <span>Last payment: {ago(draft.data.last_payment_at)}</span>
+          </div>
+          <textarea className={`${inputCls} h-36`} value={value} onChange={(e) => setText(e.target.value)} />
+          <p className="text-xs text-white/50">
+            Drafted by {draft.data.drafted_by === 'bedrock' ? 'Amazon Bedrock (checked: balance matches the ledger)' : 'the standard template'}. Edit freely. Nothing is sent automatically: WhatsApp opens on your phone and you press send.
+          </p>
+          <Button kind="whatsapp" onClick={open} className="w-full">💬 Open in WhatsApp</Button>
+          {opened && <p className="text-sm text-emerald-300">Opened in WhatsApp and logged in the audit trail.</p>}
+        </div>
+      )}
+    </Modal>
+  )
+}
