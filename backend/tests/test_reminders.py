@@ -93,7 +93,7 @@ def test_stt_other_errors_still_raise(monkeypatch):
         stt.transcribe(b"x", "audio/webm")
 
 
-def test_whisper_runs_once_in_urdu_with_greedy_decoding(monkeypatch):
+def test_whisper_auto_detects_by_default_with_greedy_decoding(monkeypatch):
     from app.services import stt
     calls = []
 
@@ -107,4 +107,23 @@ def test_whisper_runs_once_in_urdu_with_greedy_decoding(monkeypatch):
     monkeypatch.setattr(stt, "_get_model", lambda: Model())
     t = stt.transcribe(b"x", "audio/webm", ["Ali Raza"])
     assert t.text == "علی نے پانچ سو دیے" and len(calls) == 1
-    assert calls[0]["language"] == "ur" and calls[0]["beam_size"] == 1
+    assert calls[0]["language"] is None and calls[0]["beam_size"] == 1  # auto-detect, one pass
+
+    calls.clear()
+    stt.transcribe(b"x", "audio/webm", [], "en")  # the toggle forces a language
+    assert calls[0]["language"] == "en" and len(calls) == 1
+
+
+def test_auto_detect_retries_in_urdu_when_hindi_script_comes_back(monkeypatch):
+    from app.services import stt
+    calls = []
+
+    class Model:
+        def transcribe(self, path, **k):
+            calls.append(k["language"])
+            info = type("I", (), {"language": k["language"] or "hi", "duration": 1.0})()
+            text = "अली ने पांच सौ दिए" if k["language"] is None else "علی نے پانچ سو دیے"
+            return iter([type("S", (), {"text": text})()]), info
+    monkeypatch.setattr(stt, "_get_model", lambda: Model())
+    assert stt.transcribe(b"x", "audio/webm", []).text == "علی نے پانچ سو دیے"
+    assert calls == [None, "ur"]
