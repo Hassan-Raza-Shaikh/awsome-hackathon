@@ -114,7 +114,7 @@ Check Bedrock from the backend's own config: `python -m scripts.smoke_bedrock`.
 
 ```bash
 cd backend
-pytest -m "not bedrock"   # 79 tests, no AWS needed: ledger invariants, idempotency, matcher, number parser, proposal rules
+pytest -m "not bedrock"   # 84 tests, no AWS needed: ledger invariants, idempotency, matcher, number parser, proposal rules
 pytest -m bedrock         # golden cases G1–G14 against the real Bedrock model (needs BEDROCK_MODEL_ID)
 ```
 

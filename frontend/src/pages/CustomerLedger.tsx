@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import { api, newKey, type Customer, type Ledger, type LedgerEntry, type ReminderDraft } from '../api'
 import { Avatar, Button, Card, ErrorBanner, inputCls, Modal, Money, Spinner, TypePill } from '../components/ui'
 import { useAsync } from '../components/useAsync'
-import { ago, rs, when } from '../format'
+import { ago, rs, when, day } from '../format'
+import { toast } from '../components/toast'
+import { BalanceChart } from '../components/TrendChart'
 
 export function CustomerLedger() {
   const { id = '' } = useParams()
@@ -44,6 +46,14 @@ export function CustomerLedger() {
           <Link to={`/customers/${id}/statement`} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-white/5 px-4 text-sm font-semibold ring-1 ring-white/10 hover:bg-white/5">🧾 Statement</Link>
         </div>
       </Card>
+
+      {led.data.entries.length > 1 && (
+        <Card>
+          <div className="eyebrow mb-2">Balance over time</div>
+          <BalanceChart points={led.data.entries.map((e) => ({ at: e.occurred_at, balance: e.running_balance,
+            label: `${day(e.occurred_at)} · ${e.type === 'CREDIT' ? 'Udhaar' : e.type === 'PAYMENT' ? 'Jama' : 'Adjustment'} ${rs(e.amount)}` }))} />
+        </Card>
+      )}
 
       <Card className="p-0 overflow-hidden">
         <div className="flex items-center justify-between px-4 pt-4">
@@ -96,7 +106,8 @@ function ManualEntry({ customer, type, onClose, onDone }: { customer: Customer; 
     e.preventDefault()
     setBusy(true)
     try {
-      await api.post('/transactions', { customer_id: customer.id, type, amount: Number(amount), note: note || null, idempotency_key: key })
+      const r = await api.post<{ new_balance: number }>('/transactions', { customer_id: customer.id, type, amount: Number(amount), note: note || null, idempotency_key: key })
+      toast(`${type === 'CREDIT' ? 'Udhaar' : 'Jama'} ${rs(Number(amount))} saved · new balance ${rs(r.new_balance)}`)
       onDone()
     } catch (err) {
       setError((err as Error).message)
@@ -143,7 +154,8 @@ function AdjustDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose:
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     try {
-      await api.post(`/transactions/${entry.id}/adjust`, { direction, amount: Number(amount), reason, idempotency_key: key })
+      const r = await api.post<{ new_balance: number }>(`/transactions/${entry.id}/adjust`, { direction, amount: Number(amount), reason, idempotency_key: key })
+      toast(`Adjustment posted · original kept · new balance ${rs(r.new_balance)}`)
       onDone()
     } catch (err) {
       setError((err as Error).message)
@@ -183,7 +195,7 @@ function ReminderDialog({ customer, onClose }: { customer: Customer; onClose: ()
     if (!draft.data) return
     try {
       const r = await api.post<{ wa_link: string | null }>(`/reminders/${draft.data.reminder_id}/open`, { final_text: value })
-      if (r.wa_link) window.open(r.wa_link, '_blank', 'noopener')
+      if (r.wa_link) { window.open(r.wa_link, '_blank', 'noopener'); toast('Opened in WhatsApp · logged in audit') }
       else setError('This customer has no phone number.')
       setOpened(true)
     } catch (e) {

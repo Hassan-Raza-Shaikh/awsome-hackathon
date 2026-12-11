@@ -1,5 +1,6 @@
 import { NavLink, Outlet, Route, Routes, Link, useLocation } from 'react-router-dom'
 import { DemoBadge } from './components/ui'
+import { Toaster } from './components/toast'
 import { Dashboard } from './pages/Dashboard'
 import { Customers } from './pages/Customers'
 import { CustomerLedger } from './pages/CustomerLedger'
@@ -59,6 +60,7 @@ function Layout() {
       <main key={loc.pathname} className="mx-auto max-w-6xl animate-rise px-4 py-6">
         <Outlet />
       </main>
+      <Toaster />
       <footer className="no-print mx-auto hidden max-w-6xl px-4 text-xs text-white/35 sm:block">
         Powered by Amazon Bedrock and Amazon S3 · AI proposes, the owner approves, code calculates · all names and numbers are fictional
       </footer>

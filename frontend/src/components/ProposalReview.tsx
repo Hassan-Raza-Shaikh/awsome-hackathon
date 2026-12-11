@@ -4,6 +4,7 @@ import { api, newKey, type ApproveResult, type Customer, type Proposal, type Pro
 import { rs, WARNING_TEXT } from '../format'
 import { Button, Card, ErrorBanner, inputCls, Modal, TypePill } from './ui'
 import { CustomerPicker } from './CustomerPicker'
+import { toast } from './toast'
 
 const INFO = new Set(['SELF_CORRECTION_APPLIED', 'FUZZY_MATCH'])
 
@@ -36,6 +37,7 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
     try {
       const r = await api.post<ApproveResult>(`/proposals/${id}/approve`, { item_indexes: indexes, idempotency_key: newKey() })
       setPosted((p) => [...p.filter((x) => !indexes.includes(x.index)), ...r.posted])
+      toast(`${r.posted.length} entr${r.posted.length === 1 ? 'y' : 'ies'} posted to the ledger`)
       await refresh()
     } catch (e) {
       setError((e as Error).message)
@@ -48,6 +50,7 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
     setBusy(true)
     try {
       onChange(await api.post<Proposal>(`/proposals/${id}/reject`, { reason: 'Rejected in review' }))
+      toast('Rejected · nothing was posted')
     } catch (e) {
       setError((e as Error).message)
     } finally {

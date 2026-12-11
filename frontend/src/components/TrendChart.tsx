@@ -65,3 +65,59 @@ export function TrendChart({ data }: { data: Day[] }) {
     </div>
   )
 }
+
+/** Running balance after each ledger entry (step line). Single series: no legend; hover shows the entry. */
+export function BalanceChart({ points }: { points: { at: string; balance: number; label: string }[] }) {
+  const [hover, setHover] = useState<number | null>(null)
+  if (points.length < 2) return null
+  const W = 560, H = 120, pad = 6
+  const ts = points.map((p) => new Date(p.at).getTime())
+  const t0 = ts[0], t1 = Math.max(ts[ts.length - 1], t0 + 1)
+  const max = Math.max(1, ...points.map((p) => p.balance))
+  const x = (t: number) => pad + ((t - t0) / (t1 - t0)) * (W - pad * 2)
+  const y = (v: number) => H - pad - (v / max) * (H - pad * 2 - 12)
+  let d = `M${x(ts[0])},${y(points[0].balance)}`
+  points.slice(1).forEach((p, i) => { d += ` H${x(ts[i + 1])} V${y(p.balance)}` })
+  const area = `${d} V${H - pad} H${x(ts[0])} Z`
+  const h = hover !== null ? points[hover] : null
+  return (
+    <div className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-28 w-full" role="img" aria-label="Balance over time"
+        onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => {
+          const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
+          const t = t0 + (((e.clientX - r.left) / r.width) * W - pad) / (W - pad * 2) * (t1 - t0)
+          let best = 0
+          ts.forEach((v, i) => { if (Math.abs(v - t) < Math.abs(ts[best] - t)) best = i })
+          setHover(best)
+        }}>
+        <defs>
+          <linearGradient id="balfill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#14b8a6" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={area} fill="url(#balfill)" />
+        <path d={d} fill="none" stroke="#2dd4bf" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        {h && hover !== null && (
+          <>
+            <line x1={x(ts[hover])} x2={x(ts[hover])} y1={0} y2={H} stroke="rgb(255 255 255 / 0.25)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+
+          </>
+        )}
+      </svg>
+      <span className="absolute right-1 top-0 text-[10px] text-white/45">peak {rs(max)}</span>
+      {h && hover !== null && (
+        <span className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-300 ring-2 ring-ink"
+          style={{ left: `${(x(ts[hover]) / W) * 100}%`, top: `${(y(h.balance) / H) * 100}%` }} />
+      )}
+      {h && hover !== null && (
+        <div className="pointer-events-none absolute -top-12 z-10 -translate-x-1/2 rounded-xl bg-zinc-900/95 px-3 py-2 text-xs shadow-xl ring-1 ring-white/10"
+          style={{ left: `${Math.min(85, Math.max(15, (x(ts[hover]) / W) * 100))}%` }}>
+          <div className="font-bold tabular-nums">{rs(h.balance)}</div>
+          <div className="text-white/60">{h.label}</div>
+        </div>
+      )}
+    </div>
+  )
+}
