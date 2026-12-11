@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     bedrock_timeout_s: int = 15
     s3_bucket: str = ""
 
+    # Fallback LLM (Groq, OpenAI-compatible API). Used only when the primary provider fails.
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_timeout_s: int = 15
+    ai_primary: str = "bedrock"  # "bedrock" (default, AWS-first) or "groq"
+
     whisper_model: str = "small"
 
     twilio_account_sid: str = ""

@@ -10,6 +10,7 @@ The model's only job is **language → structured proposal**. It does not match 
 - `temperature: 0`, `maxTokens: 1000`, timeout 15 s.
 - On a validation failure, retry **once**, adding the pydantic error message to the prompt. If it fails again, return `AI_INVALID_OUTPUT` and let the UI fall back to manual entry.
 - Log the model ID, latency and token counts per call (useful for the "cost" question from judges).
+- **Fallback:** if the Bedrock call fails (not configured, access denied, throttled, timeout), the same prompt and tool schema go to Groq's OpenAI-compatible API (`GROQ_MODEL`, default `openai/gpt-oss-120b`) with a forced function call. The proposal stores `provider`, and the same post-processing runs, so a fallback answer is checked exactly like a Bedrock one. `services/llm.py` owns the order.
 
 ### What we send
 

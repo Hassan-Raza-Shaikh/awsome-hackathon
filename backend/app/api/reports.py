@@ -9,7 +9,7 @@ from app.config import get_settings
 from app.context import Context, get_context
 from app.db import get_db
 from app.models import Shop
-from app.services import bedrock, ledger_service, stt
+from app.services import bedrock, groq, ledger_service, llm, stt
 
 router = APIRouter(tags=["reports"])
 
@@ -24,10 +24,11 @@ def shop_info(db: Session = Depends(get_db), ctx: Context = Depends(get_context)
     s = get_settings()
     shop = db.get(Shop, ctx.shop_id)
     return {"id": shop.id, "name": shop.name, "timezone": shop.timezone, "is_demo": shop.is_demo,
-            "ai_enabled": bool(s.bedrock_model_id), "s3_enabled": bool(s.s3_bucket),
+            "ai_enabled": bool(llm.available()), "bedrock_enabled": bool(s.bedrock_model_id),
+            "groq_enabled": bool(s.groq_api_key), "ai_order": llm.available(), "s3_enabled": bool(s.s3_bucket),
             "whatsapp_enabled": bool(s.twilio_account_sid and s.twilio_auth_token),
             "stt_installed": stt.available(), "aws_region": s.aws_region,
-            "max_txn_amount": s.max_txn_amount, "bedrock_usage": bedrock.USAGE}
+            "max_txn_amount": s.max_txn_amount, "bedrock_usage": bedrock.USAGE, "groq_usage": groq.USAGE}
 
 
 @router.get("/dashboard/summary")

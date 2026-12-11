@@ -96,6 +96,7 @@ def interpret(db: Session, ctx: Context, text: str, source: str = "TEXT",
     if source not in ("TEXT", "WEB_VOICE", "WHATSAPP"):
         raise AppError(400, "INVALID_SOURCE", "source must be TEXT, WEB_VOICE or WHATSAPP")
     cands = _candidates(db, ctx)
+    ai_extractor.last_provider.set(None)
     ai = ai_extractor.extract(text, [(c.name, c.aliases) for c in cands])
 
     items = []
@@ -128,12 +129,14 @@ def interpret(db: Session, ctx: Context, text: str, source: str = "TEXT",
 
     prop = PendingProposal(
         id=uuid.uuid4(), shop_id=ctx.shop_id, source=source, source_text=text, audio_s3_key=audio_s3_key,
-        parsed_json={"items": items, "unparsed": ai.unparsed}, status="PENDING", created_by=ctx.actor_id,
+        parsed_json={"items": items, "unparsed": ai.unparsed, "provider": ai_extractor.last_provider.get()},
+        status="PENDING", created_by=ctx.actor_id,
     )
     db.add(prop)
     db.flush()
     audit_service.log(db, ctx, "PROPOSAL_CREATED", proposal_id=prop.id,
-                      new_value={"source": source, "text": text, "items": len(items)})
+                      new_value={"source": source, "text": text, "items": len(items),
+                                 "provider": ai_extractor.last_provider.get()})
     db.commit()
     return prop
 
@@ -299,6 +302,7 @@ def serialize(db: Session, p: PendingProposal) -> dict:
         "proposal_id": p.id, "status": p.status, "source": p.source, "source_text": p.source_text,
         "audio_s3_key": p.audio_s3_key, "created_at": p.created_at,
         "ledger_changed": bool(posted), "items": items, "unparsed": p.parsed_json.get("unparsed", []),
+        "provider": p.parsed_json.get("provider"),
     }
 
 

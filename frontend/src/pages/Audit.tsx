@@ -18,10 +18,10 @@ function describe(e: AuditEvent): string {
   switch (e.event_type) {
     case 'TXN_POSTED': return `${v.type} ${rs(v.amount as number)}${v.note ? ` · ${v.note}` : ''}`
     case 'TXN_ADJUSTED': return `${v.direction === 'INCREASE' ? '+' : '−'}${rs(v.amount as number)} · ${e.reason ?? ''}`
-    case 'PROPOSAL_CREATED': return `“${v.text}” → ${v.items} proposed (${String(v.source).toLowerCase()})`
+    case 'PROPOSAL_CREATED': return `“${v.text}” → ${v.items} proposed (${String(v.source).toLowerCase()}${v.provider ? `, ${v.provider === 'groq' ? 'Groq fallback' : 'Bedrock'}` : ''})`
     case 'PROPOSAL_EDITED': return `Changed item ${(v.index as number) + 1}`
     case 'PROPOSAL_REJECTED': return e.reason ?? 'Rejected'
-    case 'REMINDER_DRAFTED': return `Draft for ${rs(v.balance as number)} (${v.ai ? 'Bedrock' : 'template'})`
+    case 'REMINDER_DRAFTED': return `Draft for ${rs(v.balance as number)} (${v.provider ?? (v.ai ? 'bedrock' : 'template')})`
     case 'REMINDER_OPENED': return 'Opened in owner’s WhatsApp'
     default: return ''
   }

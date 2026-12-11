@@ -144,14 +144,15 @@ export function Dashboard() {
         </Card>
         <Card className="col-span-2 space-y-3 sm:col-span-1">
           <div className="eyebrow">AWS pipeline</div>
-          <Status on={!!s?.ai_enabled} label="Amazon Bedrock" detail={s?.ai_enabled ? `understanding · ${s.aws_region}` : 'not configured'} />
+          <Status on={!!s?.bedrock_enabled} label="Amazon Bedrock" detail={s?.bedrock_enabled ? `primary AI · ${s.aws_region}` : 'not configured'} />
+          <Status on={!!s?.groq_enabled} label="Groq" detail={s?.groq_enabled ? 'fallback AI if Bedrock fails' : 'fallback off (no key)'} />
           <Status on={!!s?.s3_enabled} label="Amazon S3" detail={s?.s3_enabled ? 'voice notes, private, 7-day expiry' : 'local storage (dev)'} />
           <Status on={!!s?.stt_installed} label="Whisper STT" detail={s?.stt_installed ? 'Urdu speech-to-text' : 'not installed'} />
         </Card>
       </div>
       {s && !s.ai_enabled && (
         <div className="rounded-2xl bg-amber-300/10 p-4 text-sm text-amber-100 ring-1 ring-amber-300/30">
-          Amazon Bedrock is not configured (<code className="font-mono">BEDROCK_MODEL_ID</code>), so voice and text understanding are off. Manual entry on each customer still works.
+          No AI provider is configured (<code className="font-mono">BEDROCK_MODEL_ID</code> or <code className="font-mono">GROQ_API_KEY</code>), so voice and text understanding are off. Manual entry on each customer still works.
         </div>
       )}
     </div>

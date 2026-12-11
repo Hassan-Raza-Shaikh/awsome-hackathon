@@ -214,7 +214,7 @@ function ReminderDialog({ customer, onClose }: { customer: Customer; onClose: ()
           </div>
           <textarea className={`${inputCls} h-36`} value={value} onChange={(e) => setText(e.target.value)} />
           <p className="text-xs text-white/50">
-            Drafted by {draft.data.drafted_by === 'bedrock' ? 'Amazon Bedrock (checked: balance matches the ledger)' : 'the standard template'}. Edit freely. Nothing is sent automatically: WhatsApp opens on your phone and you press send.
+            Drafted by {draft.data.drafted_by === 'bedrock' ? 'Amazon Bedrock (checked: balance matches the ledger)' : draft.data.drafted_by === 'groq' ? 'Groq, the fallback AI (checked: balance matches the ledger)' : 'the standard template'}. Edit freely. Nothing is sent automatically: WhatsApp opens on your phone and you press send.
           </p>
           <Button kind="whatsapp" onClick={open} className="w-full">💬 Open in WhatsApp</Button>
           {opened && <p className="text-sm text-emerald-300">Opened in WhatsApp and logged in the audit trail.</p>}

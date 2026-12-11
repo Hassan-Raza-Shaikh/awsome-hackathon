@@ -3,12 +3,13 @@
 The model only interprets language. It does not match customers, compute balances or post anything.
 """
 import json
+from contextvars import ContextVar
 
 from pydantic import ValidationError
 
 from app.errors import AppError
 from app.schemas.ai import TOOL_SCHEMA, AIOutput
-from app.services import bedrock
+from app.services import bedrock, llm
 
 SYSTEM_PROMPT = """You convert a Pakistani shopkeeper's message into PROPOSED customer-credit (udhaar) entries.
 The message may be Urdu script, Roman Urdu, English, or a mix. It may be a speech transcript with errors.
@@ -51,16 +52,11 @@ People:
 
 Do NOT compute or state any balance. Do NOT approve anything. Put greetings/chit-chat in unparsed."""
 
-TOOL_CONFIG = {
-    "tools": [{
-        "toolSpec": {
-            "name": "record_proposals",
-            "description": "Record the proposed udhaar ledger entries found in the shopkeeper's message.",
-            "inputSchema": {"json": TOOL_SCHEMA},
-        }
-    }],
-    "toolChoice": {"tool": {"name": "record_proposals"}},
-}
+TOOL_NAME = "record_proposals"
+TOOL_DESCRIPTION = "Record the proposed udhaar ledger entries found in the shopkeeper's message."
+
+# Which provider answered the current extraction ("bedrock" or "groq"); per request.
+last_provider: ContextVar[str | None] = ContextVar("last_provider", default=None)
 
 
 def build_user_message(text: str, known_customers: list[tuple[str, list[str]]]) -> str:
@@ -73,16 +69,11 @@ def build_user_message(text: str, known_customers: list[tuple[str, list[str]]]) 
 
 def _call_model(messages: list[dict]) -> dict:
     """Returns the raw tool input dict. Separated so tests can stub it."""
-    resp = bedrock.converse(
-        system=[{"text": SYSTEM_PROMPT}],
-        messages=messages,
-        toolConfig=TOOL_CONFIG,
-        inferenceConfig={"temperature": 0, "maxTokens": 1000},
-    )
-    for block in resp["output"]["message"]["content"]:
-        if "toolUse" in block:
-            return block["toolUse"]["input"]
-    raise ValueError("model did not call record_proposals")
+    user = messages[0]["content"][0]["text"]
+    out, provider = llm.tool_call(SYSTEM_PROMPT, user, tool_name=TOOL_NAME, description=TOOL_DESCRIPTION,
+                                  schema=TOOL_SCHEMA, max_tokens=1000)
+    last_provider.set(provider)
+    return out
 
 
 def extract(text: str, known_customers: list[tuple[str, list[str]]]) -> AIOutput:
@@ -95,7 +86,7 @@ def extract(text: str, known_customers: list[tuple[str, list[str]]]) -> AIOutput
             if isinstance(raw, str):
                 raw = json.loads(raw)
             return AIOutput.model_validate(raw)
-        except bedrock.BedrockUnavailable as e:
+        except (llm.LLMUnavailable, bedrock.BedrockUnavailable) as e:
             raise AppError(503, "AI_UNAVAILABLE",
                            "AI is unavailable right now. Use manual entry.", {"reason": str(e)}) from e
         except (ValidationError, ValueError) as e:

@@ -64,7 +64,7 @@ const STEPS = [
   { t: 'Ledger', d: 'balance by SQL' },
 ]
 
-function Pipeline({ step }: { step: number }) {
+function Pipeline({ step, provider }: { step: number; provider?: string | null }) {
   return (
     <ol className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
       {STEPS.map((s, i) => {
@@ -79,7 +79,9 @@ function Pipeline({ step }: { step: number }) {
               </span>
               <span className={state === 'todo' ? 'text-white/45' : ''}>{s.t}</span>
             </div>
-            <div className="mt-0.5 truncate pl-6 text-[10px] text-white/40">{s.d}</div>
+            <div className="mt-0.5 truncate pl-6 text-[10px] text-white/40">
+              {i === 2 && provider ? (provider === 'groq' ? 'Groq (fallback)' : 'Amazon Bedrock ✓') : s.d}
+            </div>
             {state === 'now' && <span className="absolute inset-x-3 bottom-0 h-px animate-pulse bg-gradient-to-r from-transparent via-emerald-300 to-transparent" />}
           </li>
         )
@@ -141,7 +143,7 @@ export function Entry() {
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">Bolo ya likho <span className="text-white/40">· speak or type</span></h1>
         <p className="mt-1 text-sm text-white/50">Several people in one sentence is fine, and so are corrections like “1200 nahi 1500”. Nothing is saved until you approve.</p>
       </div>
-      <Pipeline step={step} />
+      <Pipeline step={step} provider={proposal?.provider} />
       <Card className="space-y-4">
         <Recorder onState={setRec}
           onTranscript={(t, k, src) => { setText(t); setAudioKey(k); setHeardBy(src); setProposal(null); setError(null) }}

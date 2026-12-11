@@ -114,7 +114,7 @@ Check Bedrock from the backend's own config: `python -m scripts.smoke_bedrock`.
 
 ```bash
 cd backend
-pytest -m "not bedrock"   # 84 tests, no AWS needed: ledger invariants, idempotency, matcher, number parser, proposal rules
+pytest -m "not bedrock"   # 91 tests, no AWS needed: ledger invariants, idempotency, matcher, number parser, proposal rules
 pytest -m bedrock         # golden cases G1–G14 against the real Bedrock model (needs BEDROCK_MODEL_ID)
 ```
 
@@ -128,6 +128,7 @@ Tests use a separate `udhaaros_test` database (`createdb udhaaros_test`, or set 
 | Manual credit / payment entry with idempotency keys | Works with AI off |
 | Ledger with running balance, adjustments with reasons, printable statement | Balance is SQL over approved rows, never stored |
 | `/interpret` with Amazon Bedrock (Converse + forced tool use), schema validation, one retry | `AI_UNAVAILABLE` → UI points to manual entry |
+| Groq as a fallback AI: used only if Bedrock errors, is throttled or denies access; the UI and audit log show which provider answered | Set `GROQ_API_KEY`; `AI_PRIMARY=groq` flips the order |
 | Deterministic checks after the model: Roman Urdu / Urdu number parser (`AMOUNT_NOT_IN_TEXT`), self-correction check, matcher that never guesses between two Alis | |
 | Approve cards: pick customer, choose credit/payment, edit, drop, approve one or all valid; approval is atomic and idempotent | |
 | Web voice: record (live waveform) → S3 → Whisper → editable transcript | Needs `faster-whisper` + ffmpeg on the server, and the Whisper weights (downloaded from huggingface.co on first use) |
