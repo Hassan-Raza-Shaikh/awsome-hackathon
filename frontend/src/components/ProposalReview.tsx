@@ -65,6 +65,14 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
           📒 Ledger has not changed yet · <span className="italic">Abhi ledger mein kuch nahi likha gaya</span>
         </div>
       )}
+      {proposal.provider && (
+        <div className="flex justify-end">
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${proposal.provider === 'groq'
+            ? 'bg-amber-300/10 text-amber-200 ring-amber-300/30' : 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30'}`}>
+            Understood by {proposal.provider === 'groq' ? 'Groq (fallback, Bedrock was unavailable)' : 'Amazon Bedrock'}
+          </span>
+        </div>
+      )}
       {proposal.status === 'REJECTED' && (
         <div className="rounded-2xl bg-white/5 px-3 py-2 text-sm text-white/75 ring-1 ring-white/10">❌ Rejected. Nothing was posted.</div>
       )}

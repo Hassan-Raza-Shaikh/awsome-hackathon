@@ -85,7 +85,7 @@ export interface ProposalItem {
 
 export interface Proposal {
   proposal_id: string; status: string; source: string; source_text: string; audio_s3_key: string | null
-  audio_url?: string | null; created_at: string; ledger_changed: boolean; items: ProposalItem[]; unparsed: string[]
+  audio_url?: string | null; created_at: string; ledger_changed: boolean; items: ProposalItem[]; unparsed: string[]; provider?: 'bedrock' | 'groq' | null
 }
 
 export interface ApproveResult {
@@ -104,6 +104,7 @@ export interface Dashboard {
 export interface ShopInfo {
   name: string; ai_enabled: boolean; s3_enabled: boolean; whatsapp_enabled: boolean; max_txn_amount: number
   stt_installed: boolean; aws_region: string
+  bedrock_enabled: boolean; groq_enabled: boolean; ai_order: string[]
   bedrock_usage: { calls: number; input_tokens: number; output_tokens: number; total_latency_ms: number }
 }
 
@@ -115,5 +116,5 @@ export interface AuditEvent {
 
 export interface ReminderDraft {
   reminder_id: string; balance: number; last_payment_at: string | null; days_since_payment: number | null
-  draft_text: string; drafted_by: 'bedrock' | 'template'
+  draft_text: string; drafted_by: 'bedrock' | 'groq' | 'template'
 }

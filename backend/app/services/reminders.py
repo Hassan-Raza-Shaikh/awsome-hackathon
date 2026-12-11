@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.context import Context
 from app.errors import AppError, not_found
 from app.models import Reminder, Shop
-from app.services import audit_service, bedrock, ledger_service
+from app.services import audit_service, ledger_service, llm
 from app.services.numbers import format_rs
 
 REMINDER_SYSTEM = """You write short WhatsApp payment reminders for a Pakistani kiryana shop owner to send to a customer.
@@ -31,20 +31,17 @@ def template(customer_name: str, shop_name: str, balance: int) -> str:
 
 
 def ai_draft(customer_name: str, shop_name: str, balance: int, days_since_payment: int | None,
-             tone: str) -> str | None:
+             tone: str) -> tuple[str, str] | None:
+    """Returns (text, provider) or None when no AI provider is reachable."""
     facts = (f"Customer: {first_name(customer_name)}\nShop: {shop_name}\nBalance: {format_rs(balance)}\n"
              f"Days since last payment: {days_since_payment if days_since_payment is not None else 'unknown'}\n"
              f"Tone: {tone}")
     try:
-        resp = bedrock.converse(
-            system=[{"text": REMINDER_SYSTEM}],
-            messages=[{"role": "user", "content": [{"text": facts}]}],
-            inferenceConfig={"temperature": 0.3, "maxTokens": 300},
-        )
-    except bedrock.BedrockUnavailable:
+        text, provider = llm.complete(REMINDER_SYSTEM, facts, temperature=0.3, max_tokens=300)
+    except llm.LLMUnavailable:
         return None
-    parts = [b["text"] for b in resp["output"]["message"]["content"] if "text" in b]
-    return " ".join(parts).strip().strip('"') or None
+    text = text.strip().strip('"')
+    return (text, provider) if text else None
 
 
 def check_draft(text: str | None, balance: int) -> bool:
@@ -75,7 +72,10 @@ def draft(db: Session, ctx: Context, customer_id, tone: str = "polite") -> tuple
     shop = db.get(Shop, ctx.shop_id)
     last_payment = row["last_payment_at"]
     days = (datetime.now(timezone.utc) - last_payment).days if last_payment else None
-    text = ai_draft(cust.name, shop.name, balance, days, tone)
+    drafted = ai_draft(cust.name, shop.name, balance, days, tone)
+    if isinstance(drafted, str):  # tolerate older stubs returning text only
+        drafted = (drafted, "bedrock")
+    text, provider = drafted if drafted else (None, None)
     used_ai = check_draft(text, balance)
     if not used_ai:
         text = template(cust.name, shop.name, balance)
@@ -84,10 +84,11 @@ def draft(db: Session, ctx: Context, customer_id, tone: str = "polite") -> tuple
     db.add(r)
     db.flush()
     audit_service.log(db, ctx, "REMINDER_DRAFTED", customer_id=cust.id,
-                      new_value={"reminder_id": r.id, "balance": balance, "ai": used_ai})
+                      new_value={"reminder_id": r.id, "balance": balance, "ai": used_ai,
+                                 "provider": provider if used_ai else "template"})
     db.commit()
     return r, {"balance": balance, "last_payment_at": last_payment, "days_since_payment": days,
-               "drafted_by": "bedrock" if used_ai else "template"}
+               "drafted_by": provider if used_ai else "template"}
 
 
 def get(db: Session, ctx: Context, reminder_id) -> Reminder:
