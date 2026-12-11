@@ -137,6 +137,7 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
         {done && (
           <div className="rounded-2xl bg-emerald-400/10 px-3 py-2 text-right text-sm text-emerald-200">
             ✅ Posted{posted && <div className="font-semibold">New balance {rs(posted.new_balance)}</div>}
+            {m.customer_id && <Link to={`/customers/${m.customer_id}`} className="mt-1 block text-xs font-semibold text-emerald-300 underline">View ledger →</Link>}
           </div>
         )}
       </div>
@@ -149,6 +150,12 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
             <li key={w} className="text-sm text-amber-200">⚠️ {WARNING_TEXT[w] ?? w}</li>
           ))}
         </ul>
+      )}
+
+      {!done && item.warnings.includes('CORRECTION_OF_PAST_ENTRY') && m.customer_id && (
+        <Link to={`/customers/${m.customer_id}`} className="mt-3 inline-flex min-h-11 items-center rounded-2xl bg-amber-300/10 px-4 text-sm font-bold text-amber-200 ring-1 ring-amber-300/30 hover:bg-amber-300/20">
+          ✏️ Open {m.name}’s ledger to adjust the old entry →
+        </Link>
       )}
 
       {!done && m.status === 'AMBIGUOUS' && (

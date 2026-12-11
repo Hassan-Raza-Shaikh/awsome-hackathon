@@ -15,6 +15,13 @@ def interpret(body: InterpretRequest, db: Session = Depends(get_db), ctx: Contex
     return proposals.serialize(db, p)
 
 
+@router.post("/ask")
+def ask(body: InterpretRequest, db: Session = Depends(get_db), ctx: Context = Depends(get_context)):
+    """Balance questions are answered from the ledger, never by the model."""
+    from app.services import ask as ask_service
+    return ask_service.answer(db, ctx, body.text)
+
+
 @router.get("/proposals")
 def list_proposals(status: str = "PENDING", limit: int = 20, db: Session = Depends(get_db),
                    ctx: Context = Depends(get_context)):

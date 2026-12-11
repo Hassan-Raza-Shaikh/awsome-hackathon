@@ -124,6 +124,9 @@ Response:
 
 Errors: `AI_UNAVAILABLE` (503: the UI should offer manual entry), `AI_INVALID_OUTPUT` (502, after one retry), `EMPTY_TEXT` (400).
 
+### `POST /ask`
+`{ "text": "Bilal ka kitna udhaar baqi hai?" }` → balance answers from the ledger (SQL), never from the model. Same-name customers come back as `AMBIGUOUS` with each candidate. `"kul kitna baqi hai"` returns `total_outstanding`. Non-questions return `is_question: false`, and the UI then calls `/interpret`.
+
 ### `PATCH /proposals/{id}`
 The owner edits items before approving (choose a customer, change amount or type, drop an item).
 ```json

@@ -5,7 +5,45 @@ import { Button, Card, ErrorBanner, inputCls } from '../components/ui'
 import { ProposalReview } from '../components/ProposalReview'
 import { Recorder, type TranscriptSource } from '../components/Recorder'
 import { useAsync } from '../components/useAsync'
-import { when } from '../format'
+import { ago, rs, when } from '../format'
+import { Avatar } from '../components/ui'
+
+type AskAnswer = {
+  is_question: boolean; total_outstanding: number | null
+  answers: ({ mention: string; status: 'MATCHED'; customer_id: string; name: string; balance: number; last_payment_at: string | null }
+    | { mention: string; status: 'AMBIGUOUS'; candidates: { customer_id: string; name: string; phone_last4: string; balance: number; last_payment_at: string | null }[] })[]
+}
+const QUESTION = /\b(kitna|kitne|kitni|how much|balance|hisaab|hisab|owe|owes)\b|کتنا|کتنے|\?/i
+
+function AnswerCard({ a }: { a: AskAnswer }) {
+  type Row = { customer_id: string; name: string; balance: number; last_payment_at: string | null }
+  const rows: Row[] = a.answers.flatMap((x): Row[] => x.status === 'MATCHED' ? [x] : x.candidates)
+  return (
+    <div className="glass animate-pop space-y-3 p-5">
+      <div className="flex items-center justify-between">
+        <div className="eyebrow">Answer from the ledger</div>
+        <span className="rounded-full bg-cyan-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200 ring-1 ring-cyan-400/30">SQL, not AI</span>
+      </div>
+      {a.total_outstanding !== null && (
+        <div><div className="text-sm text-white/60">Total udhaar baqi</div><div className="gradient-text text-4xl font-extrabold">{rs(a.total_outstanding)}</div></div>
+      )}
+      {a.answers.some((x) => x.status === 'AMBIGUOUS') && <p className="text-sm text-amber-200">⚠️ More than one customer matches, so here are both.</p>}
+      {rows.map((r) => (
+        <Link key={r.customer_id} to={`/customers/${r.customer_id}`} className="flex items-center gap-3 rounded-2xl p-2 hover:bg-white/5">
+          <Avatar name={r.name} />
+          <div className="flex-1">
+            <div className="font-bold">{r.name}</div>
+            <div className="text-xs text-white/50">Last payment {ago(r.last_payment_at)}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-2xl font-extrabold text-orange-300 tabular-nums">{rs(r.balance)}</div>
+            <div className="text-[10px] uppercase tracking-wider text-white/40">baqi</div>
+          </div>
+        </Link>
+      ))}
+    </div>
+  )
+}
 
 const EXAMPLES = [
   'Ali ne 500 diye aur Ahmed ne 1200 nahi 1500 ka saman udhaar liya',
@@ -13,6 +51,7 @@ const EXAMPLES = [
   'Ali Khan ko 500 diye',
   'Ahmed ka 1200 udhaar baqi hai',
   'Zubair ne 300 diye',
+  'Bilal ka kitna udhaar baqi hai?',
   'علی رضا نے پانچ سو روپے دیے',
 ]
 
@@ -56,6 +95,7 @@ export function Entry() {
   const [proposal, setProposal] = useState<Proposal | null>(null)
   const [error, setError] = useState<{ msg: string; aiDown: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [answer, setAnswer] = useState<AskAnswer | null>(null)
   const [rec, setRec] = useState<'idle' | 'recording' | 'uploading'>('idle')
   const pending = useAsync(() => api.get<{ proposal_id: string; source: string; source_text: string; items: number; created_at: string }[]>('/proposals?status=PENDING'), [proposal?.status])
 
@@ -64,7 +104,12 @@ export function Entry() {
     setBusy(true)
     setError(null)
     setProposal(null)
+    setAnswer(null)
     try {
+      if (QUESTION.test(text)) {
+        const a = await api.post<AskAnswer>('/ask', { text })
+        if (a.is_question) { setAnswer(a); return }
+      }
       setProposal(await api.post<Proposal>('/interpret', { text, source: audioKey ? 'WEB_VOICE' : 'TEXT', audio_s3_key: audioKey }))
     } catch (e) {
       const err = e as ApiError
@@ -81,7 +126,7 @@ export function Entry() {
   })
 
   function reset() {
-    setText(''); setAudioKey(null); setHeardBy(null); setProposal(null); setError(null)
+    setText(''); setAudioKey(null); setHeardBy(null); setProposal(null); setError(null); setAnswer(null)
   }
 
   const anyPosted = proposal?.items.some((i) => i.posted_transaction_id)
@@ -105,7 +150,7 @@ export function Entry() {
           <span className="h-px flex-1 bg-white/10" />ya type karein · or type<span className="h-px flex-1 bg-white/10" />
         </div>
         <textarea className={`${inputCls} h-28 resize-none text-lg`} placeholder="Ali ne 500 diye aur Ahmed ne 1200 ka saman liya"
-          value={text} onChange={(e) => { setText(e.target.value); setProposal(null) }} dir="auto" />
+          value={text} onChange={(e) => { setText(e.target.value); setProposal(null); setAnswer(null) }} dir="auto" />
         {heardBy && (
           <p className="text-xs text-white/50">
             🎙️ Transcript from your voice note ({heardBy === 'whisper' ? 'Whisper on the server' : 'browser speech recognition, because the server could not transcribe'}). Fix any word before pressing Samjho.
@@ -116,7 +161,7 @@ export function Entry() {
           <Button onClick={interpret} disabled={busy || !text.trim()} className="flex-1 py-3 text-base">
             {busy ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-950 border-t-transparent" /> Samajh rahe hain…</> : <>✨ Samjho · Interpret <kbd className="ml-1 hidden rounded-md bg-emerald-950/15 px-1.5 text-[10px] sm:inline">Ctrl ↵</kbd></>}
           </Button>
-          {(text || proposal) && <Button kind="secondary" onClick={reset}>Clear</Button>}
+          {(text || proposal || answer) && <Button kind="secondary" onClick={reset}>Clear</Button>}
         </div>
         {!text && (
           <div>
@@ -145,8 +190,9 @@ export function Entry() {
           )}
         </div>
       )}
+      {answer && <AnswerCard a={answer} />}
       {proposal && <ProposalReview proposal={proposal} onChange={setProposal} />}
-      {!proposal && !busy && (pending.data?.length ?? 0) > 0 && (
+      {!proposal && !answer && !busy && (pending.data?.length ?? 0) > 0 && (
         <Card>
           <h2 className="mb-3 font-bold">Waiting for approval <span className="font-normal text-white/40">· manzoori baqi</span></h2>
           <ul className="divide-y divide-white/5">
