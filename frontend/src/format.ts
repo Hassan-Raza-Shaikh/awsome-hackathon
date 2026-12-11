@@ -18,7 +18,7 @@ export const ago = (iso: string | null | undefined) => {
 }
 
 export const TYPE_LABEL: Record<string, { en: string; ur: string; cls: string }> = {
-  CREDIT: { en: 'Credit', ur: 'Udhaar', cls: 'bg-rose-400/10 text-rose-200 ring-rose-400/30' },
+  CREDIT: { en: 'Credit', ur: 'Udhaar', cls: 'bg-orange-500/10 text-orange-300 ring-orange-500/30' },
   PAYMENT: { en: 'Payment', ur: 'Jama', cls: 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30' },
   ADJUSTMENT: { en: 'Adjustment', ur: 'Durusti', cls: 'bg-amber-300/10 text-amber-200 ring-amber-300/30' },
   UNKNOWN: { en: 'Unclear', ur: 'Wazeh nahi', cls: 'bg-white/5 text-white/70 ring-white/15' },

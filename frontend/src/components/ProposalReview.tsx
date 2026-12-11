@@ -78,7 +78,7 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
         <p className="text-sm text-emerald-200">Saved hands-free. If anything is wrong, tap Undo.</p>
       )}
       {!anyPosted && proposal.status !== 'REJECTED' && proposal.items.length > 0 && (
-        <p className="text-sm text-white/60">Check these, then approve. Nothing is in the khata yet.</p>
+        <p className="text-sm text-muted">Check these, then approve. Nothing is in the khata yet.</p>
       )}
       {proposal.status === 'REJECTED' && (
         <div className="rounded-xl bg-white/5 px-3 py-2 text-sm text-white/75">Rejected. Nothing was saved.</div>
@@ -86,7 +86,7 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
       {proposal.items.length === 0 && (
         <Card>
           <p className="font-medium">No udhaar or payment found in this message.</p>
-          {proposal.unparsed.length > 0 && <p className="mt-1 text-sm text-white/50">Not entries: “{proposal.unparsed.join(' · ')}”</p>}
+          {proposal.unparsed.length > 0 && <p className="mt-1 text-sm text-muted">Not entries: “{proposal.unparsed.join(' · ')}”</p>}
         </Card>
       )}
       {proposal.items.map((it) => (
@@ -95,7 +95,7 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
           onEdit={(c) => edit(it.index, c)} onApprove={() => approve([it.index])} onUndo={() => undo(it)} />
       ))}
       {proposal.unparsed.length > 0 && proposal.items.length > 0 && (
-        <p className="text-xs text-white/50">Ignored (not entries): “{proposal.unparsed.join(' · ')}”</p>
+        <p className="text-xs text-muted">Ignored (not entries): “{proposal.unparsed.join(' · ')}”</p>
       )}
       <ErrorBanner error={error} />
       {!closed && live.length > 0 && (approvable.length > 0 || !anyPosted) && (
@@ -127,13 +127,13 @@ function ItemCard({ item, onEdit, onApprove, onUndo, disabled, undoBusy, posted 
       <Card className="opacity-60">
         <div className="flex items-center justify-between text-sm">
           <span className="line-through">{item.customer_mention} · {rs(item.amount)}</span>
-          {!disabled && <button className="font-semibold text-emerald-300 underline" onClick={() => onEdit({ dropped: false })}>Undo</button>}
+          {!disabled && <button className="font-semibold text-white underline" onClick={() => onEdit({ dropped: false })}>Undo</button>}
         </div>
       </Card>
     )
 
   return (
-    <Card className={item.undone ? 'opacity-60' : done ? 'ring-2 ring-emerald-400/60' : item.can_approve ? '' : 'ring-2 ring-amber-300/50'}>
+    <Card className={item.undone ? 'opacity-60' : done ? 'border-emerald-500/40' : item.can_approve ? '' : 'border-amber-400/40'}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
@@ -148,21 +148,21 @@ function ItemCard({ item, onEdit, onApprove, onUndo, disabled, undoBusy, posted 
             {m.status === 'MATCHED' ? m.name : <span className="text-amber-300">{item.customer_mention}?</span>}
             <span className="ml-2 tabular-nums">{rs(item.amount)}</span>
           </div>
-          {m.chosen_by_owner && <div className="text-xs text-white/50">Customer chosen by you (said “{item.customer_mention}”)</div>}
+          {m.chosen_by_owner && <div className="text-xs text-muted">Customer chosen by you (said “{item.customer_mention}”)</div>}
           {info.includes('FUZZY_MATCH') && <div className="text-xs font-medium text-amber-300">Heard “{item.customer_mention}”. Approximate match, please check.</div>}
-          {item.note && <div className="text-sm text-white/50">{item.note}</div>}
+          {item.note && <div className="text-sm text-muted">{item.note}</div>}
         </div>
         {done && (
-          <div className={`rounded-xl px-3 py-2 text-right text-sm ${item.undone ? 'bg-white/5 text-white/60' : 'bg-emerald-400/10 text-emerald-200'}`}>
+          <div className={`rounded-xl px-3 py-2 text-right text-sm ${item.undone ? 'bg-white/5 text-muted' : 'bg-emerald-400/10 text-emerald-200'}`}>
             {item.undone ? 'Undone' : item.auto_posted ? 'Saved automatically' : 'Saved'}
             {posted && !item.undone && <div className="font-semibold">New balance {rs(posted.new_balance)}</div>}
             {!item.undone && <button onClick={onUndo} disabled={undoBusy} className="mt-1 block w-full text-right text-xs font-bold text-white underline">Undo</button>}
-            {m.customer_id && <Link to={`/customers/${m.customer_id}`} className="mt-1 block text-xs font-semibold text-emerald-300 underline">View khata →</Link>}
+            {m.customer_id && <Link to={`/customers/${m.customer_id}`} className="mt-1 block text-xs font-semibold text-white underline">View khata →</Link>}
           </div>
         )}
       </div>
 
-      <p className="mt-2 text-sm italic text-white/55" dir="auto">You said: “{item.evidence}”</p>
+      <p className="mt-2 text-sm italic text-muted" dir="auto">You said: “{item.evidence}”</p>
       {m.why?.text && (
         <p className={`mt-1 text-sm ${m.why.confidence === 'high' ? 'text-white/70' : 'text-amber-200'}`}>
           <span className="font-semibold">Why this customer: </span>{m.why.text}
@@ -190,8 +190,8 @@ function ItemCard({ item, onEdit, onApprove, onUndo, disabled, undoBusy, posted 
             {m.candidates?.map((c) => (
               <button key={c.id} disabled={disabled} onClick={() => onEdit({ customer_id: c.id })}
                 className="rounded-xl px-3 py-2 text-left ring-1 ring-white/15 hover:bg-emerald-400/10 hover:ring-emerald-400/60">
-                <div className="font-semibold">{c.name} <span className="text-white/50">· …{c.phone_last4}</span></div>
-                <div className="text-xs text-white/50">Balance {rs(c.balance)}</div>
+                <div className="font-semibold">{c.name} <span className="text-muted">· …{c.phone_last4}</span></div>
+                <div className="text-xs text-muted">Balance {rs(c.balance)}</div>
               </button>
             ))}
           </div>
@@ -305,7 +305,7 @@ export function CreateCustomerModal({ name = '', onClose, onCreated }: { name?: 
         <input className={inputCls} required placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <input className={inputCls} placeholder="Phone (fake for demo, e.g. 0300-0000199)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         <input className={inputCls} placeholder="Aliases, comma separated (e.g. zubair bhai)" value={form.aliases} onChange={(e) => setForm({ ...form, aliases: e.target.value })} />
-        <label className="block text-sm text-white/60">Opening balance (Rs)
+        <label className="block text-sm text-muted">Opening balance (Rs)
           <input className={inputCls} inputMode="numeric" value={form.opening_balance} onChange={(e) => setForm({ ...form, opening_balance: e.target.value.replace(/[^\d]/g, '') })} />
         </label>
         <ErrorBanner error={error} />
@@ -320,5 +320,5 @@ function alertDuplicate(name: string) {
 }
 
 export function ProposalLink({ id }: { id: string }) {
-  return <Link to={`/p/${id}`} className="text-emerald-300 underline">open</Link>
+  return <Link to={`/p/${id}`} className="text-white underline">open</Link>
 }
