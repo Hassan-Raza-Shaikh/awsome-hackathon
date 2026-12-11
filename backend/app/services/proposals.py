@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.context import Context
 from app.errors import AppError, not_found
 from app.config import get_settings
-from app.models import Customer, PendingProposal, Transaction
+from app.models import Customer, PendingProposal, Transaction, TransactionEvent
 from app.services import ai_extractor, audit_service, ledger_service
 from app.services.matcher import Candidate, match
 from app.services.numbers import extract_numbers
@@ -29,10 +29,23 @@ SETTLED_BY = {
 }
 
 
+def _learned(db: Session, ctx: Context) -> dict[str, set[str]]:
+    """Nicknames that came from the owner's own choice (not typed in or seeded), per customer."""
+    out: dict[str, set[str]] = {}
+    for cid, nv in db.execute(select(TransactionEvent.customer_id, TransactionEvent.new_value).where(
+            TransactionEvent.shop_id == ctx.shop_id, TransactionEvent.event_type == "CUSTOMER_UPDATED")):
+        if nv and nv.get("learned_from"):
+            out.setdefault(str(cid), set()).add(nv["learned_from"])
+    return out
+
+
 def _candidates(db: Session, ctx: Context) -> list[Candidate]:
     rows = ledger_service.customer_rows(db, ctx.shop_id)
+    learned = _learned(db, ctx)
     return [Candidate(id=str(r["id"]), name=r["name"], phone=r["phone"], aliases=list(r["aliases"] or []),
-                      balance=r["balance"]) for r in rows if r["is_active"]]
+                      balance=r["balance"],
+                      learned={a for a in learned.get(str(r["id"]), set()) if a in (r["aliases"] or [])})
+            for r in rows if r["is_active"]]
 
 
 def evaluate(item: dict) -> dict:
