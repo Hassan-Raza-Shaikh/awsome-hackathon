@@ -4,17 +4,23 @@ Do this tonight on the **presenting laptop**. About 45 minutes. Each step says w
 
 Admin steps (A–C) run in **AWS CloudShell** (AWS console, top bar, the `>_` icon), signed in as an account admin. Nothing to install. Laptop steps (D–G) run in a terminal in the repo.
 
-Model used below: **Claude Haiku 5.5** through the US inference profile `us.anthropic.claude-haiku-5-5` in `us-east-1`. Checked against the [Bedrock model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html) on 11 Dec 2026.
+Model used below: **Claude Haiku 4.5** through the US inference profile `us.anthropic.claude-haiku-4-5-20251001-v1:0` in `us-east-1`. (Haiku 5.5 showed "not available for this account" on our AWS account, so we use 4.5.)
 
 ---
 
 ## A. Turn on Bedrock (CloudShell, 5 min)
 
-Bedrock no longer has a "request model access" button in normal regions. The model is switched on the **first time an admin calls it**, which starts an AWS Marketplace subscription in the background ([docs](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)). So make the first call as the admin:
+Claude Haiku 4.5 needs Anthropic's **one-time use-case form** before the first call ([docs](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)):
+
+1. Bedrock console (region **US East (N. Virginia)**) → **Model catalog** → search "Claude Haiku 4.5" → open it.
+2. Fill the use-case form when it asks (company name: your team name; website: the GitHub repo; use case: "Student hackathon prototype: extracting credit ledger entries from shopkeeper voice notes, fictional data only"). Submit.
+3. It can show as pending for a few minutes.
+
+Then make the first call **as the admin**. That call also starts the AWS Marketplace subscription in the background:
 
 ```bash
-export AWS_REGION=us-east-1 MODEL=us.anthropic.claude-haiku-5-5
-aws bedrock-runtime converse --region $AWS_REGION --model-id $MODEL \
+export AWS_REGION=us-east-1 MODEL='us.anthropic.claude-haiku-4-5-20251001-v1:0'
+aws bedrock-runtime converse --region $AWS_REGION --model-id "$MODEL" \
   --messages '[{"role":"user","content":[{"text":"Say salaam in one word"}]}]' \
   --query 'output.message.content[0].text'
 ```
@@ -22,12 +28,12 @@ aws bedrock-runtime converse --region $AWS_REGION --model-id $MODEL \
 Done when it prints something like `"Salaam"`.
 
 If it fails:
+- An error that mentions the **use case form** or model access: the form isn't submitted or approved yet. Do steps 1 to 3 above, wait a few minutes, run it again.
 - `AccessDeniedException` right after the first try: the subscription takes up to 15 minutes. Wait and run it again.
 - `ValidationException` about the model ID: list what your account has and pick a Haiku profile ID:
   ```bash
   aws bedrock list-inference-profiles --region $AWS_REGION --query "inferenceProfileSummaries[?contains(inferenceProfileId,'haiku')].inferenceProfileId"
   ```
-- An error about a **use case form**: older Claude models (Haiku 4.5 and earlier) need a one-time form. Either use Haiku 5.5 as above, or fill the form in the Bedrock console → Model catalog → the model → submit.
 
 Also set a budget alarm so nobody gets a surprise bill: Billing → Budgets → Create → "Zero spend" or a $10 monthly budget.
 
@@ -86,7 +92,7 @@ Open `.env` and set these four lines (leave the rest as they are):
 ```
 AWS_REGION=us-east-1
 AWS_PROFILE=udhaar
-BEDROCK_MODEL_ID=us.anthropic.claude-haiku-5-5
+BEDROCK_MODEL_ID=us.anthropic.claude-haiku-4-5-20251001-v1:0
 S3_BUCKET=<the bucket name from step B>
 ```
 

@@ -12,7 +12,7 @@ Deadline: **Saturday 12 December 2026, 9:00 AM PKT**. Aim to submit by 8:00 AM. 
 | Tracks | Orders & Operations; Customers |
 | GitHub | https://github.com/Hassan-Raza-Shaikh/awsome-hackathon |
 | Demo video | ____ (YouTube unlisted or Drive "Anyone with the link"; open it in a private window before submitting) |
-| AWS services | Amazon Bedrock (Claude Haiku via the Converse API), Amazon S3, AWS IAM. Amazon EC2 only if you actually deployed there. |
+| AWS services | Amazon Bedrock (Claude Haiku 4.5 via the Converse API), Amazon S3, AWS IAM. Amazon EC2 only if you actually deployed there. |
 
 ## Short description (about 120 words)
 
@@ -26,7 +26,7 @@ Deadline: **Saturday 12 December 2026, 9:00 AM PKT**. Aim to submit by 8:00 AM. 
 
 **How it works.**
 1. The owner records in the web app (or sends a WhatsApp voice note to the Twilio sandbox). The audio is stored in a private **Amazon S3** bucket and transcribed by Whisper, because Amazon Transcribe does not list Urdu.
-2. **Amazon Bedrock** (Claude Haiku, Converse API with forced tool use) turns the transcript into structured proposals: customer, credit or payment, amount. Only customer names are sent to the model, never phone numbers.
+2. **Amazon Bedrock** (Claude Haiku 4.5, Converse API with forced tool use) turns the transcript into structured proposals: customer, credit or payment, amount. Only customer names are sent to the model, never phone numbers.
 3. Plain code checks every proposal: the amount must actually appear in the sentence (our own Urdu and Roman Urdu number parser), corrections are verified, and the customer matcher never guesses between two Alis.
 4. The owner sees approve cards and fixes anything flagged. Approval is atomic and idempotent, so a double tap posts once.
 5. The ledger is append-only, in whole rupees, and every balance is a SQL sum over approved entries. The AI never does arithmetic.

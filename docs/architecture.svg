@@ -90,7 +90,7 @@
 
   <rect x="820" y="300" width="320" height="150" rx="10" class="aws"/>
   <text x="836" y="328" class="t">Amazon Bedrock</text>
-  <text x="836" y="350" class="s">Claude Haiku via Converse API</text>
+  <text x="836" y="350" class="s">Claude Haiku 4.5 via Converse API</text>
   <text x="836" y="370" class="s">1. Transcript to structured proposals</text>
   <text x="836" y="388" class="s">   (who, credit or payment, amount)</text>
   <text x="836" y="406" class="s">2. Polite Roman Urdu reminder drafts</text>

@@ -79,7 +79,7 @@ Use one AWS account for the team. Create an IAM user or role for the app with **
 
 ### Bedrock
 
-> Bedrock now enables a model on the first call from an admin, and newer Claude models need no form. The exact, current commands are in [15-go-live-checklist.md](15-go-live-checklist.md).
+> We use Claude Haiku 4.5 (`us.anthropic.claude-haiku-4-5-20251001-v1:0`). It needs the one-time Anthropic use-case form, then an admin makes the first call. The exact, current commands are in [15-go-live-checklist.md](15-go-live-checklist.md).
 
 1. Pick a region that has Claude models on Bedrock (for example `us-east-1` or `eu-central-1`; check the console for your account).
 2. Bedrock console → Model access / Model catalog → make sure a Claude Haiku-class model is available to your account (some models need a one-time use-case form).
