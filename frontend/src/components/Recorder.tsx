@@ -20,10 +20,15 @@ export type TranscriptSource = 'whisper' | 'browser'
  * While recording, the browser's own speech recognition (Chrome) runs as live captions and as a fallback
  * if the server cannot transcribe. A live waveform shows the mic is hearing you.
  */
-export function Recorder({ onTranscript, onError, onState }: {
+export type Phase = 'thinking' | 'done' | 'needs' | 'error' | null
+
+export function Recorder({ onTranscript, onError, onState, phase = null, onStart }: {
   onTranscript: (text: string, audioKey: string | null, source: TranscriptSource) => void
   onError: (msg: string) => void
   onState?: (s: 'idle' | 'recording' | 'uploading') => void
+  /** What happened after the recording, shown on the same big button (colour + icon). */
+  phase?: Phase
+  onStart?: () => void
 }) {
   const [state, setStateRaw] = useState<'idle' | 'recording' | 'uploading'>('idle')
   const [secs, setSecs] = useState(0)
@@ -52,6 +57,7 @@ export function Recorder({ onTranscript, onError, onState }: {
   }
 
   async function start() {
+    navigator.vibrate?.(30)
     if (!navigator.mediaDevices?.getUserMedia) {
       onError('This browser cannot record audio. Type the entry instead.')
       return
@@ -116,6 +122,7 @@ export function Recorder({ onTranscript, onError, onState }: {
       }
 
       setSecs(0)
+      onStart?.()
       setState('recording')
       timer.current = window.setInterval(() => setSecs((x) => {
         if (x + 1 >= MAX_SECONDS) stop()
@@ -139,6 +146,7 @@ export function Recorder({ onTranscript, onError, onState }: {
     const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'
     const fd = new FormData()
     fd.append('audio', blob, `voice.${ext}`)
+    fd.append('lang', lang)
     // give the browser recogniser a moment to deliver its last result
     await new Promise((r) => setTimeout(r, 400))
     try {
@@ -158,43 +166,52 @@ export function Recorder({ onTranscript, onError, onState }: {
 
   const recording = state === 'recording'
   const uploading = state === 'uploading'
+  const look = recording ? 'rec' : uploading || phase === 'thinking' ? 'busy' : phase ?? 'idle'
+  const ring = {
+    idle: 'bg-[#ededed] text-black hover:bg-white',
+    rec: 'bg-red-500 text-white',
+    busy: 'bg-zinc-800 text-white',
+    done: 'bg-emerald-500 text-black hover:bg-emerald-400',
+    needs: 'bg-amber-400 text-black hover:bg-amber-300',
+    error: 'bg-red-500/80 text-white hover:bg-red-500',
+  }[look]
+  const MIC = <svg viewBox="0 0 24 24" className="h-16 w-16" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z" /></svg>
+  const icon = {
+    idle: MIC,
+    rec: <span className="h-14 w-14 rounded-xl bg-white" />,
+    busy: <span className="h-16 w-16 animate-spin rounded-full border-[5px] border-white/90 border-t-transparent" />,
+    done: <svg viewBox="0 0 24 24" className="h-20 w-20" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>,
+    needs: <span className="text-7xl font-bold leading-none">?</span>,
+    error: <span className="text-7xl font-bold leading-none">!</span>,
+  }[look]
+  const label = {
+    idle: 'Dabayein aur bolein', rec: `Sun rahe hain… ${secs}s`, busy: 'Samajh rahe hain…',
+    done: 'Ho gaya · dobara bolein', needs: 'Neeche chunein', error: 'Dobara bolein',
+  }[look]
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col items-center gap-4">
       <button onClick={state === 'idle' ? start : recording ? stop : undefined} disabled={uploading}
-        className={`group flex w-full flex-col items-center gap-3 rounded-xl border px-4 py-7 transition ${recording
-          ? 'border-red-500/50 bg-red-500/10 text-white' : uploading ? 'border-line bg-panel text-white' : 'border-line bg-panel text-white hover:border-line-strong hover:bg-white/[0.03]'}`}>
-        <span className={`grid h-20 w-20 place-items-center rounded-full transition ${recording ? 'bg-red-500 text-white' : uploading ? 'bg-white/10' : 'bg-[#ededed] text-black group-hover:scale-105 group-hover:bg-white'}`}>
-          {uploading
-            ? <span className="h-7 w-7 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            : recording
-              ? <span className="h-6 w-6 rounded-[5px] bg-white" />
-              : <svg viewBox="0 0 24 24" className="h-9 w-9" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z" /></svg>}
-        </span>
-        <span className="text-center">
-          <span className="block text-lg font-semibold tracking-tight">
-            {recording ? `Sun rahe hain… ${secs}s` : uploading ? 'Likh rahe hain…' : 'Tap karke bolein'}
-          </span>
-          <span className="block text-sm text-muted">
-            {recording ? 'Tap again to stop' : uploading ? 'Turning your voice into text' : 'Tap to speak · Urdu or English'}
-          </span>
-        </span>
-        {recording && (
-          <span className="flex h-8 items-center gap-[3px]" aria-hidden>
-            {levels.map((l, i) => (
-              <span key={i} className="w-1 rounded-full bg-red-400" style={{ height: `${Math.round(l * 32)}px` }} />
-            ))}
-          </span>
-        )}
+        aria-label={recording ? 'Stop recording' : 'Start recording'}
+        className={`relative grid place-items-center rounded-full shadow-2xl transition-all active:scale-95 ${phase && !recording ? 'h-36 w-36' : 'h-52 w-52'} ${ring}`}>
+        {recording && <span className="absolute inset-0 animate-ping rounded-full bg-red-500/40" />}
+        {recording && <span className="absolute -inset-3 rounded-full border-4 border-red-500/50" style={{ transform: `scale(${1 + (levels[levels.length - 1] ?? 0) * 0.25})` }} />}
+        <span className="relative grid place-items-center">{icon}</span>
       </button>
-      {recording && live && (
-        <p className="rounded-xl bg-white/5 px-4 py-2 text-sm text-white/80" dir="auto">{live}</p>
+      <div className="text-center">
+        <div className="text-xl font-semibold">{label}</div>
+        {look === 'idle' && <div className="mt-0.5 text-sm text-muted">Tap the mic and speak · tap again to stop</div>}
+      </div>
+      {recording && (
+        <span className="flex h-8 items-center gap-[3px]" aria-hidden>
+          {levels.map((l, i) => <span key={i} className="w-1 rounded-full bg-red-400" style={{ height: `${Math.round(l * 32)}px` }} />)}
+        </span>
       )}
+      {recording && live && <p className="max-w-md text-center text-lg text-white/90" dir="auto">{live}</p>}
       {SpeechRecognitionCtor && state === 'idle' && (
-        <div className="flex items-center justify-center gap-2 text-sm text-muted">
-          Bolne ki zabaan:
+        <div className="flex items-center gap-1 rounded-full border border-line p-1 text-sm">
           {(['ur-PK', 'en-IN'] as const).map((l) => (
             <button key={l} onClick={() => setLang(l)}
-              className={`rounded-full px-3 py-1 font-semibold ${lang === l ? 'bg-white/10 text-white' : 'hover:text-white'}`}>
+              className={`rounded-full px-4 py-1.5 font-medium ${lang === l ? 'bg-white/10 text-white' : 'text-muted hover:text-white'}`}>
               {l === 'ur-PK' ? 'اردو' : 'English'}
             </button>
           ))}

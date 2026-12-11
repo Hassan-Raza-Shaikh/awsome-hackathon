@@ -99,3 +99,23 @@ Rules:
 4. Manual entry form
 
 Every step down must still be a working path. Decide which one you will lead with by **Saturday 2:00 AM**, and rehearse with it.
+
+
+## Voice-first entry for owners who don't read (12 Dec)
+
+- **One giant mic button.** Its colour and icon show the state, so no reading is needed:
+  - white mic: ready
+  - red with a stop square, a pulse and a level meter: listening
+  - grey spinner: thinking
+  - green tick: saved
+  - amber "?": choose someone
+  - red "!": say it again
+- **No Check tap.** The transcript goes straight to interpretation. Confident entries save hands-free (`AUTO_POST`) and are read back in Roman Urdu through the phone's own speech synthesis, which is free and adds no AWS cost. Example: "Ahmed Siddiqui, 1,500 rupay udhaar likh diya". There is an Awaaz on/off toggle.
+- **"Kaun sa Ali?"** is shown as big person buttons with initials, phone ending and balance, and the question is spoken. One tap saves the entry and the app remembers the choice. Every saved card has a big ↺ Undo.
+- **Typing** is still available under "Type instead".
+
+### Latency fixes
+- Whisper loads when the server starts (`WHISPER_PRELOAD=true`), not on the first voice note.
+- Transcription uses one greedy pass (`WHISPER_BEAM_SIZE=1`) with the language set from the Urdu/English toggle, so there is no language-detection pass and no second retry pass.
+- The S3 upload and transcription run in parallel, off the event loop.
+- `/stt` returns `server_ms` and logs it, so slow steps can be measured on the laptop.
