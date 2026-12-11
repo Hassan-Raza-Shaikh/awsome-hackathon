@@ -22,7 +22,11 @@ async def speech_to_text(audio: UploadFile = File(...), db: Session = Depends(ge
     ctype = audio.content_type or "audio/webm"
     key = storage.put_audio(data, ctype)  # S3 first, so the recording can be replayed next to the text
     names = [r["name"] for r in ledger_service.customer_rows(db, ctx.shop_id)]
-    t = stt.transcribe(data, ctype, names)
+    try:
+        t = stt.transcribe(data, ctype, names)
+    except AppError as e:
+        e.details = {**e.details, "audio_s3_key": key}  # the recording is kept even if transcription fails
+        raise
     return {"transcript": t.text, "audio_s3_key": key, "language": t.language, "duration_s": t.duration_s}
 
 

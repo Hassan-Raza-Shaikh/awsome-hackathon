@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
@@ -9,7 +9,7 @@ from app.config import get_settings
 from app.context import Context, get_context
 from app.db import get_db
 from app.models import Shop
-from app.services import bedrock, ledger_service
+from app.services import bedrock, ledger_service, stt
 
 router = APIRouter(tags=["reports"])
 
@@ -26,6 +26,7 @@ def shop_info(db: Session = Depends(get_db), ctx: Context = Depends(get_context)
     return {"id": shop.id, "name": shop.name, "timezone": shop.timezone, "is_demo": shop.is_demo,
             "ai_enabled": bool(s.bedrock_model_id), "s3_enabled": bool(s.s3_bucket),
             "whatsapp_enabled": bool(s.twilio_account_sid and s.twilio_auth_token),
+            "stt_installed": stt.available(), "aws_region": s.aws_region,
             "max_txn_amount": s.max_txn_amount, "bedrock_usage": bedrock.USAGE}
 
 
@@ -45,6 +46,21 @@ def dashboard(db: Session = Depends(get_db), ctx: Context = Depends(get_context)
         FROM transactions t JOIN customers c ON c.id=t.customer_id
         WHERE t.shop_id=:s AND t.status='APPROVED' ORDER BY t.occurred_at DESC, t.approved_at DESC LIMIT 8"""),
         {"s": ctx.shop_id}).all()
+    tzname = get_settings().app_timezone
+    daily_rows = db.execute(text("""
+        SELECT (occurred_at AT TIME ZONE :tz)::date AS d,
+               COALESCE(SUM(amount) FILTER (WHERE type='CREDIT'), 0) AS credit,
+               COALESCE(SUM(amount) FILTER (WHERE type='PAYMENT'), 0) AS payments
+        FROM transactions WHERE shop_id=:s AND status='APPROVED'
+          AND occurred_at >= :since GROUP BY 1"""),
+        {"s": ctx.shop_id, "tz": tzname, "since": today - timedelta(days=13)}).all()
+    by_day = {r.d: r for r in daily_rows}
+    daily = []
+    for i in range(13, -1, -1):
+        d = (today - timedelta(days=i)).date()
+        r = by_day.get(d)
+        daily.append({"date": d.isoformat(), "credit": int(r.credit) if r else 0,
+                      "payments": int(r.payments) if r else 0})
     owing = sorted([r for r in rows if r["balance"] > 0], key=lambda r: -r["balance"])
     return {
         "total_outstanding": sum(r["balance"] for r in rows if r["balance"] > 0),
@@ -55,6 +71,7 @@ def dashboard(db: Session = Depends(get_db), ctx: Context = Depends(get_context)
                           "last_payment_at": r["last_payment_at"]} for r in owing[:5]],
         "recent": [{"transaction_id": r.id, "customer_id": r.customer_id, "customer": r.name, "type": r.type,
                     "direction": r.direction, "amount": r.amount, "occurred_at": r.occurred_at} for r in recent],
+        "daily": daily,
         "is_demo": True,
     }
 

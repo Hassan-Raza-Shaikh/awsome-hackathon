@@ -35,3 +35,29 @@ def test_whatsapp_card_never_offers_1_when_ambiguous():
     assert "Reply 1" not in card and "https://x.test/p/abc" in card
     p["items"][0].update(can_approve=True, match={"status": "MATCHED", "name": "Ali Raza"}, warnings=[])
     assert "Reply 1 = approve" in approve_card(p, "https://x.test")
+
+
+def test_stt_failure_keeps_recording(client, monkeypatch):
+    from app.errors import AppError
+    from app.services import stt
+
+    def boom(*a, **k):
+        raise AppError(503, "STT_UNAVAILABLE", "model could not load")
+    monkeypatch.setattr(stt, "transcribe", boom)
+    r = client.post("/api/stt", files={"audio": ("v.webm", b"\x1aE\xdf\xa3fake", "audio/webm")})
+    assert r.status_code == 503
+    body = r.json()["error"]
+    assert body["code"] == "STT_UNAVAILABLE" and body["details"]["audio_s3_key"].startswith("voice/")
+
+
+def test_stt_success_path(client, monkeypatch):
+    from app.services import stt
+    seen = {}
+
+    def fake(data, ctype, hints):
+        seen.update(n=len(data), ctype=ctype, hints=hints)
+        return stt.Transcript(text="Ali Raza ne 500 diye", language="ur", duration_s=2.0)
+    monkeypatch.setattr(stt, "transcribe", fake)
+    r = client.post("/api/stt", files={"audio": ("v.ogg", b"OggS" + b"0" * 100, "audio/ogg")})
+    assert r.status_code == 200 and r.json()["transcript"] == "Ali Raza ne 500 diye"
+    assert r.json()["audio_s3_key"].endswith(".ogg") and "Ali Raza" in seen["hints"]

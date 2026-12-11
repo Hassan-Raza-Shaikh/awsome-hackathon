@@ -25,8 +25,21 @@ def _get_model():
         except ImportError as e:
             raise AppError(503, "STT_UNAVAILABLE",
                            "Speech-to-text is not installed on the server. Type the entry instead.") from e
-        _model = WhisperModel(get_settings().whisper_model, device="cpu", compute_type="int8")
+        try:
+            _model = WhisperModel(get_settings().whisper_model, device="cpu", compute_type="int8")
+        except Exception as e:  # weights not downloadable / not on disk
+            raise AppError(503, "STT_UNAVAILABLE",
+                           "The speech-to-text model could not be loaded on the server. Type the entry instead.",
+                           {"reason": str(e)[:300]}) from e
     return _model
+
+
+def available() -> bool:
+    try:
+        import faster_whisper  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 def _has_devanagari(s: str) -> bool:
