@@ -11,7 +11,7 @@ function Kpi({ label, ur, value, accent, money = true }: { label: string; ur: st
       <div className={`absolute -right-6 -top-6 h-24 w-24 rounded-full blur-2xl ${accent}`} />
       <div className="eyebrow">{label}</div>
       <div className="text-xs text-white/40">{ur}</div>
-      <CountUp value={value} money={money} className="mt-3 block text-3xl font-extrabold tracking-tight" />
+      <CountUp value={value} money={money} className="mt-3 block text-2xl font-extrabold tracking-tight sm:text-3xl" />
     </Card>
   )
 }
@@ -44,9 +44,9 @@ export function Dashboard() {
       </div>
       <ErrorBanner error={error} onRetry={reload} />
 
-      <div className="grid auto-rows-auto gap-4 md:grid-cols-4">
+      <div className="grid auto-rows-auto grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 [&>*]:min-w-0">
         {/* Hero tile */}
-        <Card className="relative overflow-hidden md:col-span-2 md:row-span-2">
+        <Card className="relative overflow-hidden col-span-2 md:row-span-2">
           <div className="absolute -left-16 -top-16 h-56 w-56 rounded-full bg-emerald-400/20 blur-3xl" />
           <div className="relative">
             <div className="eyebrow">Total outstanding · kul udhaar baqi</div>
@@ -59,7 +59,7 @@ export function Dashboard() {
         </Card>
 
         {/* Speak CTA */}
-        <Link to="/entry" className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-300 via-teal-300 to-cyan-400 p-5 text-emerald-950 shadow-[0_20px_60px_-20px_rgb(45_212_191/0.8)] transition hover:-translate-y-0.5 md:col-span-2">
+        <Link to="/entry" className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-300 via-teal-300 to-cyan-400 p-5 text-emerald-950 shadow-[0_20px_60px_-20px_rgb(45_212_191/0.8)] transition hover:-translate-y-0.5 col-span-2">
           <div className="absolute -right-10 -bottom-12 h-44 w-44 rounded-full bg-white/30 blur-2xl transition group-hover:scale-125" />
           <div className="relative flex items-center gap-4">
             <span className="relative grid h-16 w-16 shrink-0 place-items-center rounded-full bg-emerald-950 text-emerald-300">
@@ -84,7 +84,7 @@ export function Dashboard() {
         )}
 
         {/* Top balances */}
-        <Card className="md:col-span-2">
+        <Card className="col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-bold">Top balances <span className="font-normal text-white/40">· sab se zyada udhaar</span></h2>
             <Link to="/customers" className="text-xs font-semibold text-emerald-300">All →</Link>
@@ -116,7 +116,7 @@ export function Dashboard() {
         </Card>
 
         {/* Recent activity */}
-        <Card className="md:col-span-2 md:row-span-2">
+        <Card className="col-span-2 md:row-span-2">
           <h2 className="mb-4 font-bold">Recent activity <span className="font-normal text-white/40">· taaza entries</span></h2>
           <ol className="stagger relative space-y-1 before:absolute before:bottom-3 before:left-[19px] before:top-3 before:w-px before:bg-white/10">
             {data?.recent.map((r) => (
@@ -136,13 +136,13 @@ export function Dashboard() {
         </Card>
 
         {/* Pending + system status */}
-        <Card className="md:col-span-1">
+        <Card className="col-span-2 sm:col-span-1">
           <div className="eyebrow">Waiting for you</div>
           <div className="mt-2 text-4xl font-extrabold">{data?.pending_proposals ?? '–'}</div>
           <div className="text-sm text-white/50">proposal{data?.pending_proposals === 1 ? '' : 's'} to approve</div>
           {!!data?.pending_proposals && <Link to="/entry" className="mt-3 inline-block text-sm font-semibold text-emerald-300">Review →</Link>}
         </Card>
-        <Card className="space-y-3 md:col-span-1">
+        <Card className="col-span-2 space-y-3 sm:col-span-1">
           <div className="eyebrow">AWS pipeline</div>
           <Status on={!!s?.ai_enabled} label="Amazon Bedrock" detail={s?.ai_enabled ? `understanding · ${s.aws_region}` : 'not configured'} />
           <Status on={!!s?.s3_enabled} label="Amazon S3" detail={s?.s3_enabled ? 'voice notes, private, 7-day expiry' : 'local storage (dev)'} />

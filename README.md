@@ -40,6 +40,15 @@ Most kiryana shops sell on credit (udhaar) and keep the record in a paper notebo
 
 Those apps digitise the notebook, but you still type every entry into a form. UdhaarOS removes the form. One voice note can hold several transactions, a self-correction ("nahi, 1200 nahi 1500"), and customers with the same name, and it still ends up as clean, auditable ledger entries after one approval tap. See [docs/11-pitch-and-qa.md](docs/11-pitch-and-qa.md) for more on this.
 
+<p align="center">
+  <img src="docs/screenshots/dashboard.webp" alt="UdhaarOS dashboard with outstanding balance, 14-day credit and payment chart and top balances (DEMO DATA)" width="72%" />
+  <img src="docs/screenshots/mobile-entry.webp" alt="UdhaarOS voice entry screen on a phone" width="22%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/approve-cards.webp" alt="Approve cards: two Alis need a choice, the 1200 to 1500 correction is caught (DEMO DATA)" width="72%" />
+</p>
+<p align="center"><sub>Screenshots use the fictional seed data. The approve-card screenshot was taken in a dev sandbox with a stubbed model response, not live Bedrock output.</sub></p>
+
 ---
 
 ## Team quickstart
@@ -105,7 +114,7 @@ Check Bedrock from the backend's own config: `python -m scripts.smoke_bedrock`.
 
 ```bash
 cd backend
-pytest -m "not bedrock"   # 73 tests, no AWS needed: ledger invariants, idempotency, matcher, number parser, proposal rules
+pytest -m "not bedrock"   # 79 tests, no AWS needed: ledger invariants, idempotency, matcher, number parser, proposal rules
 pytest -m bedrock         # golden cases G1–G14 against the real Bedrock model (needs BEDROCK_MODEL_ID)
 ```
 
@@ -121,7 +130,9 @@ Tests use a separate `udhaaros_test` database (`createdb udhaaros_test`, or set 
 | `/interpret` with Amazon Bedrock (Converse + forced tool use), schema validation, one retry | `AI_UNAVAILABLE` → UI points to manual entry |
 | Deterministic checks after the model: Roman Urdu / Urdu number parser (`AMOUNT_NOT_IN_TEXT`), self-correction check, matcher that never guesses between two Alis | |
 | Approve cards: pick customer, choose credit/payment, edit, drop, approve one or all valid; approval is atomic and idempotent | |
-| Web voice: record → S3 → Whisper → editable transcript | Needs `faster-whisper` + ffmpeg on the server |
+| Web voice: record (live waveform) → S3 → Whisper → editable transcript | Needs `faster-whisper` + ffmpeg on the server, and the Whisper weights (downloaded from huggingface.co on first use) |
+| Browser speech recognition (Chrome) as live captions and as a fallback when server speech-to-text is unavailable | Urdu (`ur-PK`) or English |
+| "Bilal ka kitna udhaar baqi hai?" answered from the ledger by SQL, never by the model | `POST /ask` |
 | Reminders: Bedrock draft, exact-balance check, template fallback, owner opens `wa.me` and sends | Nothing is sent automatically |
 | Dashboard, outstanding report, audit log | |
 | WhatsApp voice-note webhook (Twilio sandbox): signature check, owner-only, approve card, "1"/"2" replies | Built; needs Twilio credentials and ngrok/EC2 to try live |

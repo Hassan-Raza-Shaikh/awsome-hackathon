@@ -40,7 +40,7 @@ export function Logo() {
 function Layout() {
   const loc = useLocation()
   return (
-    <div className="min-h-screen pb-28 sm:pb-10">
+    <div className="min-h-screen overflow-x-clip pb-28 sm:pb-10">
       <header className="no-print sticky top-0 z-40 px-3 pt-3">
         <div className="glass mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-2xl px-4 py-2.5">
           <Logo />
