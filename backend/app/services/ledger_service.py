@@ -122,7 +122,7 @@ def customer_rows(db: Session, shop_id, q: str | None = None, ids=None) -> list[
 def post(db: Session, ctx: Context, *, customer_id, type_: str, amount: int, note=None,
          direction=None, reason=None, occurred_at: datetime | None = None, proposal_id=None,
          proposal_item=None, adjusts_txn_id=None, idempotency_key=None,
-         event_type: str = "TXN_POSTED") -> Transaction:
+         event_type: str = "TXN_POSTED", extra: dict | None = None) -> Transaction:
     """Insert one approved transaction and its audit event. Caller commits."""
     validate_entry(type_, amount, direction, reason)
     cust = get_customer(db, ctx, customer_id)
@@ -139,7 +139,7 @@ def post(db: Session, ctx: Context, *, customer_id, type_: str, amount: int, not
     audit_service.log(db, ctx, event_type, transaction_id=txn.id, proposal_id=proposal_id,
                       customer_id=cust.id, reason=reason,
                       new_value={"type": type_, "direction": direction, "amount": amount,
-                                 "note": note, "adjusts_txn_id": adjusts_txn_id})
+                                 "note": note, "adjusts_txn_id": adjusts_txn_id, **(extra or {})})
     return txn
 
 
@@ -195,6 +195,29 @@ def adjust(db: Session, ctx: Context, txn_id, *, direction: str, amount: int, re
             return existing, False
         raise
     return txn, True
+
+
+UNDO_REASON = "Undo: saved by mistake"
+
+
+def undo(db: Session, ctx: Context, txn_id) -> tuple[Transaction, bool]:
+    """Cancel a credit or payment with an equal and opposite adjustment. The original stays in the
+    ledger (append-only); undoing twice returns the first undo."""
+    try:
+        original = db.get(Transaction, uuid.UUID(str(txn_id)))
+    except ValueError:
+        original = None
+    if original is None or original.shop_id != ctx.shop_id:
+        raise not_found("Transaction")
+    if original.type not in ("CREDIT", "PAYMENT"):
+        raise AppError(409, "CANNOT_UNDO", "Only a credit or payment can be undone; use Adjust for corrections")
+    prior = db.scalar(select(Transaction).where(Transaction.adjusts_txn_id == original.id,
+                                                Transaction.reason == UNDO_REASON))
+    if prior:
+        return prior, False
+    direction = "DECREASE" if original.type == "CREDIT" else "INCREASE"
+    return adjust(db, ctx, original.id, direction=direction, amount=original.amount, reason=UNDO_REASON,
+                  idempotency_key=f"undo-{original.id}")
 
 
 # ---------- ledger / statement ----------

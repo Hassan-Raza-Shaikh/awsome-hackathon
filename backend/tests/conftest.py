@@ -24,6 +24,19 @@ def _schema():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _review_mode(monkeypatch):
+    """Most tests exercise the review path; hands-free tests opt in with the `hands_free` fixture."""
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "auto_post", False)
+
+
+@pytest.fixture()
+def hands_free(monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "auto_post", True)
+
+
 @pytest.fixture()
 def db_seeded():
     seed(reset=True)

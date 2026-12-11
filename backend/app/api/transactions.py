@@ -34,3 +34,9 @@ def adjust_transaction(txn_id: str, body: AdjustRequest, db: Session = Depends(g
     txn, created = ledger_service.adjust(db, ctx, txn_id, direction=body.direction, amount=body.amount,
                                          reason=body.reason, idempotency_key=body.idempotency_key)
     return JSONResponse(status_code=201 if created else 200, content=jsonable_encoder(_out(db, ctx, txn)))
+
+
+@router.post("/transactions/{txn_id}/undo", status_code=201)
+def undo_transaction(txn_id: str, db: Session = Depends(get_db), ctx: Context = Depends(get_context)):
+    txn, created = ledger_service.undo(db, ctx, txn_id)
+    return JSONResponse(status_code=201 if created else 200, content=jsonable_encoder(_out(db, ctx, txn)))

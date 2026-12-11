@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_timeout_s: int = 15
+    # Hands-free: save an entry straight to the ledger when the customer match is certain and every
+    # check passes. Anything unsure still waits for the owner. Every auto entry has Undo.
+    auto_post: bool = True
     ai_primary: str = "bedrock"  # "bedrock" (default, AWS-first) or "groq"
 
     @field_validator("groq_api_key", mode="before")

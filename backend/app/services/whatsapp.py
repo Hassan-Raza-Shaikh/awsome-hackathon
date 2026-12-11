@@ -43,7 +43,9 @@ def approve_card(proposal: dict, base_url: str) -> str:
         line = f"{n}) {who} — {LABEL.get(it['type'], it['type'])} {amt}"
         if it.get("correction") and "SELF_CORRECTION_APPLIED" in it["warnings"]:
             line += f"  ({it['correction']['from']} ➜ {it['correction']['to']} kiya)"
-        if m["status"] == "AMBIGUOUS":
+        if it.get("posted_transaction_id"):
+            line += "  ✅ save ho gaya"
+        elif m["status"] == "AMBIGUOUS":
             line += "  ⚠️ " + " / ".join(c["name"] for c in m["candidates"])
         elif m["status"] == "NOT_FOUND":
             line += "  ⚠️ naya customer?"
@@ -51,7 +53,12 @@ def approve_card(proposal: dict, base_url: str) -> str:
             line += "  ⚠️ check karein"
         lines.append(line)
     lines.append("")
-    if all(i["can_approve"] for i in items):
+    waiting = [i for i in items if not i.get("posted_transaction_id")]
+    if not waiting:
+        lines += ["Sab ledger mein save ho gaya ✅", f"Galti ho to Undo: {link}"]
+    elif any(i.get("posted_transaction_id") for i in items):
+        lines += [f"⚠️ Baqi entries web par theek karein: {link}"]
+    elif all(i["can_approve"] for i in items):
         lines += ["Reply 1 = approve ✅   2 = reject ❌", f"Edit: {link}"]
     else:
         lines += [f"⚠️ Pehle web par theek karein: {link}", "Reply 2 = reject ❌"]

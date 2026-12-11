@@ -46,6 +46,20 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
     }
   }
 
+  async function undo(it: ProposalItem) {
+    if (!it.posted_transaction_id) return
+    setBusy(true)
+    try {
+      const r = await api.post<{ new_balance: number }>(`/transactions/${it.posted_transaction_id}/undo`, {})
+      toast(`Undone · ${it.match.name} balance back to ${rs(r.new_balance)}`)
+      await refresh()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function rejectAll() {
     setBusy(true)
     try {
@@ -60,8 +74,11 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
 
   return (
     <div className="space-y-3">
+      {proposal.items.some((i) => i.auto_posted) && (
+        <p className="text-sm text-emerald-200">Saved hands-free. If anything is wrong, tap Undo.</p>
+      )}
       {!anyPosted && proposal.status !== 'REJECTED' && proposal.items.length > 0 && (
-        <p className="text-sm text-white/60">Check each entry, then approve. Nothing is in the khata yet.</p>
+        <p className="text-sm text-white/60">Check these, then approve. Nothing is in the khata yet.</p>
       )}
       {proposal.status === 'REJECTED' && (
         <div className="rounded-xl bg-white/5 px-3 py-2 text-sm text-white/75">Rejected. Nothing was saved.</div>
@@ -73,15 +90,15 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
         </Card>
       )}
       {proposal.items.map((it) => (
-        <ItemCard key={it.index} item={it} disabled={closed || busy}
+        <ItemCard key={it.index} item={it} disabled={closed || busy} undoBusy={busy}
           posted={posted.find((p) => p.index === it.index)}
-          onEdit={(c) => edit(it.index, c)} onApprove={() => approve([it.index])} />
+          onEdit={(c) => edit(it.index, c)} onApprove={() => approve([it.index])} onUndo={() => undo(it)} />
       ))}
       {proposal.unparsed.length > 0 && proposal.items.length > 0 && (
         <p className="text-xs text-white/50">Ignored (not entries): “{proposal.unparsed.join(' · ')}”</p>
       )}
       <ErrorBanner error={error} />
-      {!closed && live.length > 0 && (
+      {!closed && live.length > 0 && (approvable.length > 0 || !anyPosted) && (
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy || approvable.length === 0} onClick={() => approve(approvable.map((i) => i.index))} className="flex-1">
             Approve all ({approvable.length})
@@ -93,8 +110,8 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
   )
 }
 
-function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
-  item: ProposalItem; onEdit: (c: Record<string, unknown>) => void; onApprove: () => void; disabled: boolean
+function ItemCard({ item, onEdit, onApprove, onUndo, disabled, undoBusy, posted }: {
+  item: ProposalItem; onEdit: (c: Record<string, unknown>) => void; onApprove: () => void; onUndo: () => void; disabled: boolean; undoBusy: boolean
   posted?: ApproveResult['posted'][number]
 }) {
   const [editing, setEditing] = useState(false)
@@ -116,7 +133,7 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
     )
 
   return (
-    <Card className={done ? 'ring-2 ring-emerald-400/60' : item.can_approve ? '' : 'ring-2 ring-amber-300/50'}>
+    <Card className={item.undone ? 'opacity-60' : done ? 'ring-2 ring-emerald-400/60' : item.can_approve ? '' : 'ring-2 ring-amber-300/50'}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
@@ -136,14 +153,21 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
           {item.note && <div className="text-sm text-white/50">{item.note}</div>}
         </div>
         {done && (
-          <div className="rounded-xl bg-emerald-400/10 px-3 py-2 text-right text-sm text-emerald-200">
-            Saved{posted && <div className="font-semibold">New balance {rs(posted.new_balance)}</div>}
-            {m.customer_id && <Link to={`/customers/${m.customer_id}`} className="mt-1 block text-xs font-semibold text-emerald-300 underline">View ledger →</Link>}
+          <div className={`rounded-xl px-3 py-2 text-right text-sm ${item.undone ? 'bg-white/5 text-white/60' : 'bg-emerald-400/10 text-emerald-200'}`}>
+            {item.undone ? 'Undone' : item.auto_posted ? 'Saved automatically' : 'Saved'}
+            {posted && !item.undone && <div className="font-semibold">New balance {rs(posted.new_balance)}</div>}
+            {!item.undone && <button onClick={onUndo} disabled={undoBusy} className="mt-1 block w-full text-right text-xs font-bold text-white underline">Undo</button>}
+            {m.customer_id && <Link to={`/customers/${m.customer_id}`} className="mt-1 block text-xs font-semibold text-emerald-300 underline">View khata →</Link>}
           </div>
         )}
       </div>
 
       <p className="mt-2 text-sm italic text-white/55" dir="auto">You said: “{item.evidence}”</p>
+      {m.why?.text && (
+        <p className={`mt-1 text-sm ${m.why.confidence === 'high' ? 'text-white/70' : 'text-amber-200'}`}>
+          <span className="font-semibold">Why this customer: </span>{m.why.text}
+        </p>
+      )}
 
       {!done && blocking.length > 0 && (
         <ul className="mt-2 space-y-1">
