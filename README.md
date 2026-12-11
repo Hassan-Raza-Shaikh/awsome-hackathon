@@ -41,8 +41,8 @@ Most kiryana shops sell on credit (udhaar) and keep the record in a paper notebo
 Those apps digitise the notebook, but you still type every entry into a form. UdhaarOS removes the form. One voice note can hold several transactions, a self-correction ("nahi, 1200 nahi 1500"), and customers with the same name, and it still ends up as clean, auditable ledger entries after one approval tap. See [docs/11-pitch-and-qa.md](docs/11-pitch-and-qa.md) for more on this.
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.webp" alt="UdhaarOS home: speak button, total owed, who owes most, recent entries (DEMO DATA)" width="72%" />
-  <img src="docs/screenshots/mobile-entry.webp" alt="UdhaarOS voice entry screen on a phone" width="22%" />
+  <img src="docs/screenshots/dashboard.webp" alt="UdhaarOS overview: speak button, stat row, 14-day chart, recent activity, who owes most (DEMO DATA)" width="72%" />
+  <img src="docs/screenshots/mobile-entry.webp" alt="UdhaarOS overview on a phone" width="22%" />
 </p>
 <p align="center">
   <img src="docs/screenshots/approve-cards.webp" alt="Approve cards: two Alis need a choice, the 1200 to 1500 correction is caught (DEMO DATA)" width="72%" />

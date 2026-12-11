@@ -161,27 +161,27 @@ export function Recorder({ onTranscript, onError, onState }: {
   return (
     <div className="space-y-3">
       <button onClick={state === 'idle' ? start : recording ? stop : undefined} disabled={uploading}
-        className={`flex w-full flex-col items-center gap-3 rounded-2xl px-4 py-6 transition ${recording
-          ? 'bg-rose-500 text-white' : uploading ? 'bg-white/10 text-white' : 'bg-emerald-400 text-emerald-950 hover:bg-emerald-300'}`}>
-        <span className={`grid h-20 w-20 place-items-center rounded-full ${recording ? 'bg-white text-rose-600' : uploading ? 'bg-white/10' : 'bg-emerald-950 text-emerald-300'}`}>
+        className={`group flex w-full flex-col items-center gap-3 rounded-xl border px-4 py-7 transition ${recording
+          ? 'border-red-500/50 bg-red-500/10 text-white' : uploading ? 'border-line bg-panel text-white' : 'border-line bg-panel text-white hover:border-line-strong hover:bg-white/[0.03]'}`}>
+        <span className={`grid h-20 w-20 place-items-center rounded-full transition ${recording ? 'bg-red-500 text-white' : uploading ? 'bg-white/10' : 'bg-[#ededed] text-black group-hover:scale-105 group-hover:bg-white'}`}>
           {uploading
             ? <span className="h-7 w-7 animate-spin rounded-full border-2 border-white border-t-transparent" />
             : recording
-              ? <span className="h-7 w-7 rounded-md bg-rose-600" />
+              ? <span className="h-6 w-6 rounded-[5px] bg-white" />
               : <svg viewBox="0 0 24 24" className="h-9 w-9" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z" /></svg>}
         </span>
         <span className="text-center">
-          <span className="block text-xl font-extrabold">
+          <span className="block text-lg font-semibold tracking-tight">
             {recording ? `Sun rahe hain… ${secs}s` : uploading ? 'Likh rahe hain…' : 'Tap karke bolein'}
           </span>
-          <span className="block text-sm opacity-80">
+          <span className="block text-sm text-muted">
             {recording ? 'Tap again to stop' : uploading ? 'Turning your voice into text' : 'Tap to speak · Urdu or English'}
           </span>
         </span>
         {recording && (
           <span className="flex h-8 items-center gap-[3px]" aria-hidden>
             {levels.map((l, i) => (
-              <span key={i} className="w-1 rounded-full bg-white/90" style={{ height: `${Math.round(l * 32)}px` }} />
+              <span key={i} className="w-1 rounded-full bg-red-400" style={{ height: `${Math.round(l * 32)}px` }} />
             ))}
           </span>
         )}
@@ -190,7 +190,7 @@ export function Recorder({ onTranscript, onError, onState }: {
         <p className="rounded-xl bg-white/5 px-4 py-2 text-sm text-white/80" dir="auto">{live}</p>
       )}
       {SpeechRecognitionCtor && state === 'idle' && (
-        <div className="flex items-center justify-center gap-2 text-sm text-white/55">
+        <div className="flex items-center justify-center gap-2 text-sm text-muted">
           Bolne ki zabaan:
           {(['ur-PK', 'en-IN'] as const).map((l) => (
             <button key={l} onClick={() => setLang(l)}

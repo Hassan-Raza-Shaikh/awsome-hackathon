@@ -24,52 +24,52 @@ export function CustomerLedger() {
 
   return (
     <div className="space-y-4">
-      <Link to="/customers" className="text-sm font-semibold text-emerald-300">← Customers</Link>
+      <Link to="/customers" className="text-sm font-semibold text-white">← Customers</Link>
       <Card>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-extrabold">{c.name}</h1>
-            <div className="text-sm text-white/55">{c.phone}</div>
+            <h1 className="truncate text-2xl font-semibold tracking-tight">{c.name}</h1>
+            <div className="text-sm text-muted">{c.phone}</div>
             <button onClick={() => setNaming(true)} className="mt-1 text-left text-sm text-white/70 hover:text-white">
-              <span className="text-white/50">Pehchaan · also called: </span>
-              {c.aliases.length ? c.aliases.join(', ') : <span className="italic text-white/40">none</span>}
-              <span className="ml-1 text-xs font-semibold text-emerald-300 underline">edit</span>
+              <span className="text-muted">Pehchaan · also called: </span>
+              {c.aliases.length ? c.aliases.join(', ') : <span className="italic text-muted">none</span>}
+              <span className="ml-1 text-xs font-semibold text-white underline">edit</span>
             </button>
-            <div className="text-sm text-white/55">Last payment {ago(c.last_payment_at)}</div>
+            <div className="text-sm text-muted">Last payment {ago(c.last_payment_at)}</div>
           </div>
           <div className="shrink-0 text-right">
-            <div className="text-xs text-white/55">Baqi · owes</div>
-            <Money value={c.balance} className={`text-3xl font-extrabold ${c.balance > 0 ? 'text-orange-300' : 'text-white/70'}`} />
+            <div className="text-xs text-muted">Baqi · owes</div>
+            <Money value={c.balance} className={`text-3xl font-semibold tracking-tight ${c.balance > 0 ? 'text-orange-300' : 'text-white/70'}`} />
           </div>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Button kind="secondary" onClick={() => setEntry('CREDIT')} className="text-orange-200">+ Udhaar diya</Button>
-          <Button kind="secondary" onClick={() => setEntry('PAYMENT')} className="text-emerald-200">− Paise mile</Button>
+          <Button kind="secondary" onClick={() => setEntry('CREDIT')} className="!text-[#fb923c]">+ Udhaar diya</Button>
+          <Button kind="secondary" onClick={() => setEntry('PAYMENT')} className="!text-[#22d3ee]">− Paise mile</Button>
           <Button kind="whatsapp" disabled={c.balance <= 0} onClick={() => setReminding(true)} className="disabled:opacity-40">WhatsApp reminder</Button>
-          <Link to={`/customers/${id}/statement`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/[0.06] px-4 text-base font-bold ring-1 ring-white/12 hover:bg-white/[0.1]">Statement</Link>
+          <Link to={`/customers/${id}/statement`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line-strong bg-panel px-4 text-sm font-medium hover:bg-white/[0.06]">Statement</Link>
         </div>
       </Card>
 
       <Card className="p-0 overflow-hidden">
         <h2 className="px-4 pt-4 font-bold">Khata · all entries</h2>
-        <ul className="mt-2 divide-y divide-white/5">
+        <ul className="mt-2 divide-y divide-line">
           {entries.map((e) => (
             <li key={e.id} className="flex items-start justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <div className="text-sm text-white/55">{when(e.occurred_at)}</div>
+                <div className="text-sm text-muted">{when(e.occurred_at)}</div>
                 {e.note && <div className="mt-0.5">{e.note}</div>}
                 {e.reason && <div className="mt-0.5 text-sm text-amber-200">Correction: {e.reason}</div>}
                 {e.type !== 'ADJUSTMENT' && (
-                  <button className="mt-1 text-xs font-semibold text-white/55 underline hover:text-white" onClick={() => setAdjusting(e)}>Fix this entry</button>
+                  <button className="mt-1 text-xs font-semibold text-muted underline hover:text-white" onClick={() => setAdjusting(e)}>Fix this entry</button>
                 )}
               </div>
               <div className="shrink-0 text-right">
                 <EntryAmount type={e.type} direction={e.direction} amount={e.amount} />
-                <div className="text-xs tabular-nums text-white/45">baqi {rs(e.running_balance)}</div>
+                <div className="text-xs tabular-nums text-muted">baqi {rs(e.running_balance)}</div>
               </div>
             </li>
           ))}
-          <li className="flex justify-between px-4 py-3 text-sm text-white/55">
+          <li className="flex justify-between px-4 py-3 text-sm text-muted">
             <span>Opening balance</span><Money value={led.data.opening_balance} />
           </li>
         </ul>
@@ -108,7 +108,7 @@ function ManualEntry({ customer, type, onClose, onDone }: { customer: Customer; 
           value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} />
         <input className={inputCls} placeholder={type === 'CREDIT' ? 'Kya saman? (optional)' : 'Note (optional)'} value={note} onChange={(e) => setNote(e.target.value)} />
         {amount && (
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-muted">
             New balance will be <b>{rs(customer.balance + (type === 'CREDIT' ? 1 : -1) * Number(amount))}</b> (the server recomputes it).
           </p>
         )}
@@ -150,7 +150,7 @@ function AdjustDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose:
   }
   return (
     <Modal title="Fix an entry · Durusti" onClose={onClose}>
-      <p className="mb-3 text-sm text-white/60">
+      <p className="mb-3 text-sm text-muted">
         Original: <TypePill type={entry.type} /> <b>{rs(entry.amount)}</b> on {when(entry.occurred_at)}. It stays in the ledger; the correction is a new entry with a reason.
       </p>
       <form onSubmit={submit} className="space-y-3">
@@ -195,16 +195,16 @@ function ReminderDialog({ customer, onClose }: { customer: Customer; onClose: ()
       <ErrorBanner error={draft.error ?? error} />
       {draft.data && (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-x-4 text-sm text-white/60">
+          <div className="flex flex-wrap gap-x-4 text-sm text-muted">
             <span>Balance (from ledger): <b>{rs(draft.data.balance)}</b></span>
             <span>Last payment: {ago(draft.data.last_payment_at)}</span>
           </div>
           <textarea className={`${inputCls} h-36`} value={value} onChange={(e) => setText(e.target.value)} />
-          <p className="text-xs text-white/50">
+          <p className="text-xs text-muted">
             Drafted by {draft.data.drafted_by === 'bedrock' ? 'Amazon Bedrock (checked: balance matches the ledger)' : draft.data.drafted_by === 'groq' ? 'Groq, the fallback AI (checked: balance matches the ledger)' : 'the standard template'}. Edit freely. Nothing is sent automatically: WhatsApp opens on your phone and you press send.
           </p>
           <Button kind="whatsapp" onClick={open} className="w-full">💬 Open in WhatsApp</Button>
-          {opened && <p className="text-sm text-emerald-300">Opened in WhatsApp and logged in the audit trail.</p>}
+          {opened && <p className="text-sm text-white">Opened in WhatsApp and logged in the audit trail.</p>}
         </div>
       )}
     </Modal>
@@ -227,7 +227,7 @@ function NicknameDialog({ customer, onClose, onDone }: { customer: Customer; onC
   return (
     <Modal title={`What do you call ${customer.name}?`} onClose={onClose}>
       <form onSubmit={save} className="space-y-3">
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-muted">
           Words you say for this person, separated by commas, e.g. <i>bilal dhobi, bilal gali wala</i>. When you say one of these,
           the entry is saved to {customer.name} without asking. It also learns these by itself when you choose between two people.
         </p>

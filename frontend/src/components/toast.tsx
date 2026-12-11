@@ -22,9 +22,9 @@ export function Toaster() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-6" aria-live="polite">
       {items.map((t) => (
-        <div key={t.id} className={`animate-pop rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ring-1 ${t.kind === 'ok'
-          ? 'bg-emerald-950 text-emerald-100 ring-emerald-400/40' : 'bg-rose-950 text-rose-100 ring-rose-400/40'}`}>
-          {t.kind === 'ok' ? '✅ ' : '⚠️ '}{t.text}
+        <div key={t.id} className={`animate-pop rounded-lg border px-4 py-3 text-sm font-medium shadow-2xl ${t.kind === 'ok'
+          ? 'border-line-strong bg-panel text-white' : 'border-red-500/40 bg-panel text-red-200'}`}>
+          {t.kind === 'ok' ? <span className="mr-1.5 text-emerald-400">✓</span> : <span className="mr-1.5">!</span>}{t.text}
         </div>
       ))}
     </div>

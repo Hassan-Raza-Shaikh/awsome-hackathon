@@ -1,34 +1,40 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-ink: #0b0f0e;
-  --animate-pop: pop 0.2s ease-out both;
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --color-ink: #000000;
+  --color-panel: #0a0a0a;
+  --color-line: #1f1f1f;
+  --color-line-strong: #2e2e2e;
+  --color-muted: #a1a1a1;
+  --animate-pop: pop 0.15s ease-out both;
   @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 }
 
 html { color-scheme: dark; }
-body { @apply min-h-screen bg-ink text-white antialiased; }
-:focus-visible { outline: 2px solid rgb(52 211 153 / 0.9); outline-offset: 2px; border-radius: 12px; }
+body { @apply min-h-screen bg-ink text-[#ededed] antialiased; font-feature-settings: "ss01"; }
+:focus-visible { outline: 2px solid #ededed; outline-offset: 2px; border-radius: 8px; }
 
 @layer components {
-  /* Plain card: one surface, one border. */
-  .glass { @apply rounded-2xl bg-zinc-900 ring-1 ring-white/10; }
+  /* Vercel-style surface: near-black panel, one 1px border, small radius. */
+  .glass { @apply rounded-xl border border-line bg-panel; }
   .field {
-    @apply w-full rounded-xl border border-white/15 bg-zinc-950 px-4 py-3 text-base text-white placeholder:text-white/35 outline-none focus:border-emerald-400;
+    @apply w-full rounded-lg border border-line-strong bg-ink px-3 py-2.5 text-base text-white placeholder:text-white/35 outline-none transition focus:border-white/60 focus:ring-2 focus:ring-white/10;
   }
-  .field option { @apply bg-zinc-900 text-white; }
-  .eyebrow { @apply text-xs font-semibold text-white/55; }
+  .field option { @apply bg-panel text-white; }
+  .eyebrow { @apply text-[13px] font-medium text-muted; }
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium; }
+  .th { @apply px-4 py-2.5 text-left text-xs font-medium text-muted; }
 }
 
 .urdu { font-family: "Noto Nastaliq Urdu", serif; }
+.tnum { font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Statement page prints light */
 .paper { @apply bg-white text-zinc-900; }
 @media print {
   .no-print { display: none !important; }
