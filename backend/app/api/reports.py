@@ -25,7 +25,7 @@ def shop_info(db: Session = Depends(get_db), ctx: Context = Depends(get_context)
     shop = db.get(Shop, ctx.shop_id)
     return {"id": shop.id, "name": shop.name, "timezone": shop.timezone, "is_demo": shop.is_demo,
             "ai_enabled": bool(llm.available()), "bedrock_enabled": bool(s.bedrock_model_id),
-            "groq_enabled": bool(s.groq_api_key), "ai_order": llm.available(), "s3_enabled": bool(s.s3_bucket),
+            "groq_enabled": bool(s.groq_api_key), "groq_key_format_ok": s.groq_key_looks_valid if s.groq_api_key else None, "ai_order": llm.available(), "s3_enabled": bool(s.s3_bucket),
             "whatsapp_enabled": bool(s.twilio_account_sid and s.twilio_auth_token),
             "stt_installed": stt.available(), "aws_region": s.aws_region,
             "max_txn_amount": s.max_txn_amount, "bedrock_usage": bedrock.USAGE, "groq_usage": groq.USAGE}

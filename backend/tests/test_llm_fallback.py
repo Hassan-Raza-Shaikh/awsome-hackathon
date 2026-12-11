@@ -105,3 +105,11 @@ def test_reminder_drafted_by_groq_fallback(client, ids, providers):
 def test_shop_reports_providers(client, providers):
     s = client.get("/api/shop").json()
     assert s["ai_order"] == ["bedrock", "groq"] and s["groq_enabled"] and s["bedrock_enabled"]
+
+
+def test_groq_key_cleanup_and_format_check():
+    from app.config import Settings
+    for raw in ['"gsk_abcdefghijklmnopqrstuvwx"', " gsk_abcdefghijklmnopqrstuvwx \n", "Bearer gsk_abcdefghijklmnopqrstuvwx"]:
+        s = Settings(groq_api_key=raw)
+        assert s.groq_api_key == "gsk_abcdefghijklmnopqrstuvwx" and s.groq_key_looks_valid
+    assert not Settings(groq_api_key="sk-openai-key-by-mistake-123").groq_key_looks_valid

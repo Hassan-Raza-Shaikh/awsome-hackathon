@@ -38,7 +38,7 @@ export function CustomerLedger() {
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <Button kind="secondary" onClick={() => setEntry('CREDIT')} className="text-orange-200">+ Udhaar diya</Button>
-          <Button kind="secondary" onClick={() => setEntry('PAYMENT')} className="text-emerald-200">− Paise mile (jama)</Button>
+          <Button kind="secondary" onClick={() => setEntry('PAYMENT')} className="text-emerald-200">− Paise mile</Button>
           <Button kind="whatsapp" disabled={c.balance <= 0} onClick={() => setReminding(true)} className="disabled:opacity-40">WhatsApp reminder</Button>
           <Link to={`/customers/${id}/statement`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/[0.06] px-4 text-base font-bold ring-1 ring-white/12 hover:bg-white/[0.1]">Statement</Link>
         </div>

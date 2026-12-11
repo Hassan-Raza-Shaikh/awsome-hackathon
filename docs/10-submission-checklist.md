@@ -13,6 +13,8 @@
 
 ### Short description (draft, edit before submitting)
 
+Final copy-paste version: [12-submission.md](12-submission.md). Setup commands: [15-go-live-checklist.md](15-go-live-checklist.md).
+
 > **UdhaarOS** is a voice-first udhaar (credit) ledger for kiryana shops. Shopkeepers keep customer credit in notebooks because khata apps make them type into forms. With UdhaarOS the owner just sends a voice note in Urdu or Roman Urdu, like "Ali ne 500 diye aur Ahmed ne 1500 ka saman liya". Amazon Bedrock turns it into proposed entries, the owner approves them, and only then does the backend post them and calculate balances. It handles several entries in one sentence, self-corrections and customers with the same name, keeps a full audit trail, and drafts polite Roman Urdu payment reminders that the owner sends. All data is fictional and labelled.
 
 ## Hackathon rules
