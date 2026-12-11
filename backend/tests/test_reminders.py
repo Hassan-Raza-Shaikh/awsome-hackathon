@@ -1,0 +1,37 @@
+from app.services import reminders
+
+
+def test_template_fallback_contains_exact_balance(client, ids):
+    r = client.post(f"/api/customers/{ids['Bilal Hussain']}/reminders/draft", json={"tone": "polite"})
+    assert r.status_code == 200
+    d = r.json()
+    assert f"Rs {d['balance']:,}" in d["draft_text"] and d["draft_text"].endswith("(DEMO)")
+    o = client.post(f"/api/reminders/{d['reminder_id']}/open", json={"final_text": d["draft_text"] + " 🙏"})
+    assert o.json()["wa_link"].startswith("https://wa.me/923000000104?text=")
+    events = [e["event_type"] for e in client.get("/api/audit", params={"limit": 2}).json()]
+    assert events == ["REMINDER_OPENED", "REMINDER_DRAFTED"]
+
+
+def test_ai_draft_with_wrong_number_is_replaced(client, ids, monkeypatch):
+    monkeypatch.setattr(reminders, "ai_draft", lambda *a, **k: "Ali bhai aap ka Rs 9,999 baqi hai (DEMO)")
+    d = client.post(f"/api/customers/{ids['Ali Raza']}/reminders/draft", json={}).json()
+    assert d["drafted_by"] == "template" and f"Rs {d['balance']:,}" in d["draft_text"]
+
+
+def test_check_draft():
+    assert reminders.check_draft("Aap ka Rs 2,300 baqi hai (DEMO)", 2300)
+    assert not reminders.check_draft("Aap ka Rs 2,300 aur Rs 500 (DEMO)", 2300)
+    assert not reminders.check_draft("Aap ka Rs 2300 baqi hai", 2300)
+
+
+def test_whatsapp_card_never_offers_1_when_ambiguous():
+    from app.services.whatsapp import approve_card
+    p = {"proposal_id": "abc", "items": [
+        {"index": 0, "type": "PAYMENT", "amount": 500, "customer_mention": "Ali", "warnings": ["CUSTOMER_AMBIGUOUS"],
+         "can_approve": False, "correction": None,
+         "match": {"status": "AMBIGUOUS", "candidates": [{"name": "Ali Raza"}, {"name": "Ali Khan"}]}},
+    ]}
+    card = approve_card(p, "https://x.test")
+    assert "Reply 1" not in card and "https://x.test/p/abc" in card
+    p["items"][0].update(can_approve=True, match={"status": "MATCHED", "name": "Ali Raza"}, warnings=[])
+    assert "Reply 1 = approve" in approve_card(p, "https://x.test")
