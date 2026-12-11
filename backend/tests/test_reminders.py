@@ -61,3 +61,32 @@ def test_stt_success_path(client, monkeypatch):
     r = client.post("/api/stt", files={"audio": ("v.ogg", b"OggS" + b"0" * 100, "audio/ogg")})
     assert r.status_code == 200 and r.json()["transcript"] == "Ali Raza ne 500 diye"
     assert r.json()["audio_s3_key"].endswith(".ogg") and "Ali Raza" in seen["hints"]
+
+
+def test_stt_cut_off_recording_is_422_not_500(client, monkeypatch):
+    """A tiny/cut-off browser recording makes PyAV raise; the user gets a clear 'record again'."""
+    from app.services import stt
+
+    InvalidDataError = type("InvalidDataError", (ValueError,), {"__module__": "av.error"})
+
+    class Model:
+        def transcribe(self, *a, **k):
+            raise InvalidDataError("Invalid data found when processing input")
+    monkeypatch.setattr(stt, "_get_model", lambda: Model())
+    r = client.post("/api/stt", files={"audio": ("v.webm", b"\x1aE\xdf\xa3\x00\x00\x00\x00", "audio/webm")})
+    assert r.status_code == 422
+    body = r.json()["error"]
+    assert body["code"] == "AUDIO_UNREADABLE" and "record again" in body["message"]
+    assert body["details"]["audio_s3_key"].startswith("voice/")
+
+
+def test_stt_other_errors_still_raise(monkeypatch):
+    import pytest
+    from app.services import stt
+
+    class Model:
+        def transcribe(self, *a, **k):
+            raise RuntimeError("boom")
+    monkeypatch.setattr(stt, "_get_model", lambda: Model())
+    with pytest.raises(RuntimeError):
+        stt.transcribe(b"x", "audio/webm")

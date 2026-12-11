@@ -60,7 +60,16 @@ def transcribe(audio_bytes: bytes, content_type: str, hint_words: list[str] | No
                                           vad_filter=True)
             return " ".join(s.text.strip() for s in segs).strip(), info
 
-        text, info = run(None)
+        try:
+            text, info = run(None)
+        except Exception as e:  # noqa: BLE001
+            # PyAV raises on empty or cut-off recordings (e.g. an 8-byte .webm). That is the
+            # user's recording, not a server fault, so ask them to record again.
+            if type(e).__module__.startswith("av"):
+                raise AppError(422, "AUDIO_UNREADABLE",
+                               "That recording was too short or got cut off. Please record again.",
+                               {"reason": str(e)[:200]}) from e
+            raise
         if _has_devanagari(text) or (info.language not in ("ur", "en", "hi", "pa")):
             text, info = run("ur")
         return Transcript(text=text, language=info.language, duration_s=getattr(info, "duration", None))

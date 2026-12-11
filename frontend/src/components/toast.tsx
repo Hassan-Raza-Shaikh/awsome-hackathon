@@ -20,10 +20,10 @@ export function Toaster() {
     return () => { listeners = listeners.filter((x) => x !== l) }
   }, [])
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-6" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-6" aria-live="polite">
       {items.map((t) => (
-        <div key={t.id} className={`animate-pop rounded-2xl px-4 py-3 text-sm font-semibold shadow-2xl ring-1 backdrop-blur-xl ${t.kind === 'ok'
-          ? 'bg-emerald-950/90 text-emerald-100 ring-emerald-400/40' : 'bg-rose-950/90 text-rose-100 ring-rose-400/40'}`}>
+        <div key={t.id} className={`animate-pop rounded-xl px-4 py-3 text-sm font-semibold shadow-lg ring-1 ${t.kind === 'ok'
+          ? 'bg-emerald-950 text-emerald-100 ring-emerald-400/40' : 'bg-rose-950 text-rose-100 ring-rose-400/40'}`}>
           {t.kind === 'ok' ? '✅ ' : '⚠️ '}{t.text}
         </div>
       ))}

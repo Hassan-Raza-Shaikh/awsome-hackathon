@@ -67,6 +67,8 @@ Set `VITE_API_URL=http://localhost:8000/api` in `frontend/.env.local`.
 
 Use one AWS account for the team. Create an IAM user or role for the app with **only** these permissions, and use a named profile (`AWS_PROFILE=udhaar`) rather than pasting keys into code.
 
+If you sign in locally with `aws login` (the browser-based login profiles), boto3 needs the CRT extra: `pip install "botocore[crt]"` in the venv. EC2 instance roles and plain access-key profiles do not need it.
+
 ```json
 {
   "Version": "2012-10-17",

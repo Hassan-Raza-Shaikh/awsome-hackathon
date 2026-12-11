@@ -37,7 +37,7 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
     try {
       const r = await api.post<ApproveResult>(`/proposals/${id}/approve`, { item_indexes: indexes, idempotency_key: newKey() })
       setPosted((p) => [...p.filter((x) => !indexes.includes(x.index)), ...r.posted])
-      toast(`${r.posted.length} entr${r.posted.length === 1 ? 'y' : 'ies'} posted to the ledger`)
+      toast(`${r.posted.length} entr${r.posted.length === 1 ? 'y' : 'ies'} saved to the khata`)
       await refresh()
     } catch (e) {
       setError((e as Error).message)
@@ -50,7 +50,7 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
     setBusy(true)
     try {
       onChange(await api.post<Proposal>(`/proposals/${id}/reject`, { reason: 'Rejected in review' }))
-      toast('Rejected · nothing was posted')
+      toast('Rejected, nothing saved')
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -60,21 +60,11 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
 
   return (
     <div className="space-y-3">
-      {!anyPosted && proposal.status !== 'REJECTED' && (
-        <div className="rounded-2xl bg-sky-400/10 px-3 py-2 text-sm font-medium text-sky-200 ring-1 ring-sky-400/30">
-          📒 Ledger has not changed yet · <span className="italic">Abhi ledger mein kuch nahi likha gaya</span>
-        </div>
-      )}
-      {proposal.provider && (
-        <div className="flex justify-end">
-          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${proposal.provider === 'groq'
-            ? 'bg-amber-300/10 text-amber-200 ring-amber-300/30' : 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30'}`}>
-            Understood by {proposal.provider === 'groq' ? 'Groq (fallback, Bedrock was unavailable)' : 'Amazon Bedrock'}
-          </span>
-        </div>
+      {!anyPosted && proposal.status !== 'REJECTED' && proposal.items.length > 0 && (
+        <p className="text-sm text-white/60">Check each entry, then approve. Nothing is in the khata yet.</p>
       )}
       {proposal.status === 'REJECTED' && (
-        <div className="rounded-2xl bg-white/5 px-3 py-2 text-sm text-white/75 ring-1 ring-white/10">❌ Rejected. Nothing was posted.</div>
+        <div className="rounded-xl bg-white/5 px-3 py-2 text-sm text-white/75">Rejected. Nothing was saved.</div>
       )}
       {proposal.items.length === 0 && (
         <Card>
@@ -94,9 +84,9 @@ export function ProposalReview({ proposal, onChange }: { proposal: Proposal; onC
       {!closed && live.length > 0 && (
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy || approvable.length === 0} onClick={() => approve(approvable.map((i) => i.index))} className="flex-1">
-            ✅ Approve all valid ({approvable.length})
+            Approve all ({approvable.length})
           </Button>
-          {!anyPosted && <Button kind="danger" disabled={busy} onClick={rejectAll}>Reject all</Button>}
+          {!anyPosted && <Button kind="danger" disabled={busy} onClick={rejectAll}>Reject</Button>}
         </div>
       )}
     </div>
@@ -132,7 +122,7 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
           <div className="flex items-center gap-2">
             <TypePill type={item.type} direction={item.direction} />
             {item.correction && info.includes('SELF_CORRECTION_APPLIED') && (
-              <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/80">
                 {item.correction.from.toLocaleString()} → {item.correction.to.toLocaleString()}
               </span>
             )}
@@ -146,26 +136,26 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
           {item.note && <div className="text-sm text-white/50">{item.note}</div>}
         </div>
         {done && (
-          <div className="rounded-2xl bg-emerald-400/10 px-3 py-2 text-right text-sm text-emerald-200">
-            ✅ Posted{posted && <div className="font-semibold">New balance {rs(posted.new_balance)}</div>}
+          <div className="rounded-xl bg-emerald-400/10 px-3 py-2 text-right text-sm text-emerald-200">
+            Saved{posted && <div className="font-semibold">New balance {rs(posted.new_balance)}</div>}
             {m.customer_id && <Link to={`/customers/${m.customer_id}`} className="mt-1 block text-xs font-semibold text-emerald-300 underline">View ledger →</Link>}
           </div>
         )}
       </div>
 
-      <p className="mt-2 rounded-lg bg-white/5 px-2 py-1 text-sm italic text-white/60">“{item.evidence}”</p>
+      <p className="mt-2 text-sm italic text-white/55" dir="auto">You said: “{item.evidence}”</p>
 
       {!done && blocking.length > 0 && (
         <ul className="mt-2 space-y-1">
           {blocking.map((w) => (
-            <li key={w} className="text-sm text-amber-200">⚠️ {WARNING_TEXT[w] ?? w}</li>
+            <li key={w} className="text-sm text-amber-200">{WARNING_TEXT[w] ?? w}</li>
           ))}
         </ul>
       )}
 
       {!done && item.warnings.includes('CORRECTION_OF_PAST_ENTRY') && m.customer_id && (
-        <Link to={`/customers/${m.customer_id}`} className="mt-3 inline-flex min-h-11 items-center rounded-2xl bg-amber-300/10 px-4 text-sm font-bold text-amber-200 ring-1 ring-amber-300/30 hover:bg-amber-300/20">
-          ✏️ Open {m.name}’s ledger to adjust the old entry →
+        <Link to={`/customers/${m.customer_id}`} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-amber-300/10 px-4 text-sm font-bold text-amber-200 ring-1 ring-amber-300/30 hover:bg-amber-300/20">
+          Open {m.name}’s khata to fix the old entry →
         </Link>
       )}
 
@@ -175,7 +165,7 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
           <div className="grid gap-2 sm:grid-cols-2">
             {m.candidates?.map((c) => (
               <button key={c.id} disabled={disabled} onClick={() => onEdit({ customer_id: c.id })}
-                className="rounded-2xl px-3 py-2 text-left ring-1 ring-white/10 hover:bg-emerald-400/10 hover:ring-emerald-400/60">
+                className="rounded-xl px-3 py-2 text-left ring-1 ring-white/15 hover:bg-emerald-400/10 hover:ring-emerald-400/60">
                 <div className="font-semibold">{c.name} <span className="text-white/50">· …{c.phone_last4}</span></div>
                 <div className="text-xs text-white/50">Balance {rs(c.balance)}</div>
               </button>
@@ -186,8 +176,8 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
 
       {!done && m.status === 'NOT_FOUND' && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button kind="secondary" disabled={disabled} onClick={() => setCreating(true)}>➕ Create “{item.customer_mention}”</Button>
-          <Button kind="secondary" disabled={disabled} onClick={() => setPicking(true)}>Pick customer</Button>
+          <Button kind="secondary" disabled={disabled} onClick={() => setCreating(true)}>New customer “{item.customer_mention}”</Button>
+          <Button kind="secondary" disabled={disabled} onClick={() => setPicking(true)}>Pick existing</Button>
         </div>
       )}
 
@@ -204,7 +194,7 @@ function ItemCard({ item, onEdit, onApprove, disabled, posted }: {
         <div className="mt-3 flex flex-wrap gap-2">
           <Button disabled={!item.can_approve} onClick={onApprove} className="flex-1">Approve</Button>
           <Button kind="secondary" onClick={() => setEditing((e) => !e)}>{editing ? 'Close' : 'Edit'}</Button>
-          <Button kind="danger" onClick={() => onEdit({ dropped: true })}>Drop</Button>
+          <Button kind="danger" onClick={() => onEdit({ dropped: true })}>Remove</Button>
         </div>
       )}
 
@@ -236,7 +226,7 @@ function EditForm({ item, onSave, onPick }: { item: ProposalItem; onSave: (c: Re
     onSave(c)
   }
   return (
-    <div className="mt-3 space-y-2 rounded-2xl bg-white/5 p-3">
+    <div className="mt-3 space-y-2 rounded-xl bg-white/5 p-3">
       <div className="grid grid-cols-2 gap-2">
         <select className={inputCls} value={type} onChange={(e) => setType(e.target.value as typeof type)}>
           <option value="CREDIT">Udhaar · Credit</option>
