@@ -95,3 +95,21 @@ def test_whatsapp_card_says_saved():
          "amount": 700, "warnings": [], "can_approve": False, "posted_transaction_id": "t1"}]}
     card = approve_card(p, "http://x")
     assert "save ho gaya" in card and "Undo" in card and "Reply 1" not in card
+
+
+def test_seeded_nickname_reason_is_not_called_learned(client, ids, fake_model, hands_free):
+    # seed gives Bilal Hussain the nickname "bilal"; the owner never chose it
+    fake_model({"transactions": [item("Bilal", "CREDIT", 300, "Bilal ne 300 ka saman liya")], "unparsed": []})
+    it = interpret(client, "Bilal ne 300 ka saman liya")["items"][0]
+    assert it["match"]["why"]["method"] == "alias"
+    assert it["match"]["why"]["text"].startswith("“Bilal” is saved as a nickname for Bilal Hussain")
+    assert "Last time" not in it["match"]["why"]["text"]
+
+
+def test_saved_nickname_still_picks_when_a_second_bilal_exists(client, ids, fake_model, hands_free):
+    client.post("/api/customers", json={"name": "Bilal Ahmed", "phone": "0300-0000199", "notes": "DEMO DATA"})
+    fake_model({"transactions": [item("Bilal", "CREDIT", 300, "Bilal ne 300 ka saman liya")], "unparsed": []})
+    it = interpret(client, "Bilal ne 300 ka saman liya")["items"][0]
+    # "bilal" is the owner's nickname for Bilal Hussain, so it is used, and the other Bilal is named in the reason
+    assert it["match"]["name"] == "Bilal Hussain" and it["auto_posted"]
+    assert "Also considered: Bilal Ahmed" in it["match"]["why"]["text"]

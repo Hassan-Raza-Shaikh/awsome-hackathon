@@ -44,6 +44,7 @@ class Candidate:
     phone: str | None
     aliases: list[str] = field(default_factory=list)
     balance: int = 0
+    learned: set[str] = field(default_factory=set)  # aliases saved from the owner's own past choice
 
     @property
     def phone_last4(self) -> str:
@@ -59,7 +60,7 @@ class Candidate:
 CONFIDENCE = {"alias": "high", "full_name": "high", "phone": "high", "learned": "high",
               "only_first_name": "high", "fuzzy": "low", "owner_choice": "high"}
 METHOD_TEXT = {
-    "alias": "Said “{said}”, which is saved as {name}'s nickname",
+    "alias": "“{said}” is saved as a nickname for {name}",
     "full_name": "Said the full name “{said}”",
     "phone": "Phone number ending {last4} picked {name}",
     "learned": "Last time you said “{said}” you chose {name}, so it remembered",
@@ -143,7 +144,7 @@ def _match(mention: str, m: str, customers: list[Candidate]) -> dict:
     raw = re.sub(r"\s+", " ", (mention or "").strip().lower())
     raw_hits = [c for c in customers if raw in raw_alias[c.id]]
     if len(raw_hits) == 1:
-        learned = " " not in raw and first_names.get(normalize(raw), 0) > 1
+        learned = raw in raw_hits[0].learned
         return _matched(raw_hits[0], method="learned" if learned else "alias", said=mention, ctx=cx)
 
     # 1. exact full name or alias
