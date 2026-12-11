@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import errors
-from app.api import customers, interpret, reminders, reports, stt, transactions, webhooks
+from app.api import customers, export, interpret, reminders, reports, stt, transactions, webhooks
 from app.config import REPO_ROOT, get_settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -17,7 +17,7 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_list, allow
                    allow_methods=["*"], allow_headers=["*"])
 errors.install(app)
 
-for r in (customers, transactions, interpret, stt, reports, reminders, webhooks):
+for r in (customers, transactions, interpret, stt, reports, reminders, webhooks, export):
     app.include_router(r.router, prefix="/api")
 
 
