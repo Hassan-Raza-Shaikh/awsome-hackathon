@@ -13,3 +13,5 @@ httpx>=0.27
 pytest>=8.0
 # Speech-to-text (heavy; the API runs without it and /stt returns STT_UNAVAILABLE)
 faster-whisper>=1.0
+# PyAV 17+ removed open(metadata_errors=...), which faster-whisper still passes when decoding audio
+av<17
