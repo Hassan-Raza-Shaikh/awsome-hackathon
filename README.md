@@ -7,6 +7,8 @@ UdhaarOS is a voice-first credit ledger (khata) for kiryana stores and small Pak
 > Built for **AWSome Build Hackathon 1.0** (AWS Student Builder Group, GIKI), theme **"Karobar, Redefined"**.
 > Submissions close **9:00 AM, Saturday 12 December 2026**.
 
+> 🔗 **Live demo: https://32-202-59-136.sslip.io** (Amazon EC2 + Amazon Bedrock + Amazon S3, demo data only). Allow microphone access to try a voice note.
+
 > ⚠️ **All data in this repository is made up.** Every shop, customer, phone number and amount is fictional and labelled `DEMO DATA`. No real person's information is used anywhere.
 
 ---
