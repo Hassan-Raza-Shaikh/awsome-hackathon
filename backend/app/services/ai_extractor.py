@@ -19,9 +19,13 @@ Call the tool record_proposals exactly once.
 
 Types (from the shop's point of view):
 - CREDIT  = the customer took goods/services and now owes more.
-  Cues: "udhaar liya", "saman liya", "le gaya", "khaata mein likh do", "ko saman diya", "credit pe".
+  Cues: "udhaar liya", "saman liya", "le gaya", "khaata mein likh do", "ko saman diya", "credit pe",
+  Urdu script "ادھار لیا", "سامان لیا", "لے گیا", "کھاتے میں لکھ دو".
 - PAYMENT = the customer paid the shop money; they owe less.
-  Cues: "ne paise diye", "ne 500 diye", "jama karwaye", "ada kiye", "wapas kiye", "paid".
+  Cues: "ne paise diye", "ne 500 diye", "jama karwaye", "ada kiye", "wapas kiye", "paid",
+  Urdu script "نے پیسے دیے", "نے ۵۰۰ دیے", "جمع کروائے", "ادا کیے", "واپس کیے".
+- Urdu script works exactly like Roman Urdu: "حمزہ اقبال نے پانچ سو روپے دیے" → PAYMENT 500 for "حمزہ اقبال".
+  A name in KNOWN_CUSTOMERS may be said in either script; still copy it as said.
 - ADJUSTMENT = the owner explicitly corrects an earlier entry. Set direction INCREASE/DECREASE only if obvious;
   otherwise type UNKNOWN with clarification_reason CORRECTION_OF_PAST_ENTRY.
 - UNKNOWN = you cannot tell. Set needs_clarification=true.

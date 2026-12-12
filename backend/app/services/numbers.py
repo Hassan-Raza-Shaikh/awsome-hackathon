@@ -6,6 +6,8 @@ Used to check that the amount the model returned is actually in the sentence
 import re
 from fractions import Fraction
 
+from app.services.matcher import _fold
+
 _UNITS = {
     # Roman Urdu
     "ek": 1, "aik": 1, "do": 2, "teen": 3, "tin": 3, "char": 4, "chaar": 4,
@@ -38,6 +40,11 @@ _MULT = {"sau": 100, "so": 100, "sao": 100, "hundred": 100, "سو": 100,
          "hazaar": 1000, "hazar": 1000, "hajar": 1000, "thousand": 1000, "ہزار": 1000, "k": 1000,
          "lakh": 100_000, "lac": 100_000, "لاکھ": 100_000}
 
+for _d in (_UNITS, _FRACTIONS, _MODIFIERS, _MULT):
+    for _k in list(_d):
+        _d[_fold(_k)] = _d[_k]
+        _d[_fold(_k).replace("ھ", "ہ")] = _d[_k]  # چھ typed with an Arabic ه → چہ
+
 _STANDALONE = {"sau", "hazaar", "hazar", "lakh", "سو", "ہزار", "لاکھ"}  # "sau rupay" = 100
 _URDU_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 _TOKEN = re.compile(r"\d+(?:[.,]\d+)*|[^\W\d_]+", re.UNICODE)
@@ -53,7 +60,7 @@ def _num(tok: str) -> Fraction | None:
 
 def extract_numbers(text: str) -> list[int]:
     """Return every whole-rupee amount stated in `text`, in order."""
-    text = text.translate(_URDU_DIGITS).lower()
+    text = _fold(text).translate(_URDU_DIGITS).lower()  # هزار → ہزار, ۵ → 5
     # "1.2k" / "2k" → keep the k as its own token
     text = re.sub(r"(\d)\s*k\b", r"\1 k", text)
     tokens = _TOKEN.findall(text)

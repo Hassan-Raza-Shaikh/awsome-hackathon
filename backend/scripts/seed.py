@@ -18,18 +18,18 @@ from app.services import ledger_service
 from app.services.matcher import normalize
 
 CUSTOMERS = [  # name, phone, aliases, opening
-    ("Ali Raza", "0300-0000101", ["ali bhai"], 1500),
-    ("Ali Khan", "0300-0000102", [], 0),
-    ("Ahmed Siddiqui", "0300-0000103", ["ahmed"], 1500),
-    ("Bilal Hussain", "0300-0000104", ["bilal"], 6000),
-    ("Sana Tariq", "0300-0000105", ["sana", "sana baji"], 0),
-    ("Imran Shah", "0300-0000106", ["imran"], 2200),
-    ("Muhammad Usman", "0300-0000107", ["usman"], 0),
-    ("Fatima Noor", "0300-0000108", ["fatima"], 750),
-    ("Kashif Mehmood", "0300-0000109", ["kashif"], 3400),
-    ("Nadia Akram", "0300-0000110", ["nadia"], 0),
-    ("Hamza Iqbal", "0300-0000111", ["hamza"], 1100),
-    ("Rubina Bibi", "0300-0000112", ["rubina"], 450),
+    ("Ali Raza", "0300-0000101", ["ali bhai", "علی رضا", "علی بھائی"], 1500),
+    ("Ali Khan", "0300-0000102", ["علی خان"], 0),
+    ("Ahmed Siddiqui", "0300-0000103", ["ahmed", "احمد صدیقی", "احمد"], 1500),
+    ("Bilal Hussain", "0300-0000104", ["bilal", "بلال حسین", "بلال"], 6000),
+    ("Sana Tariq", "0300-0000105", ["sana", "sana baji", "ثنا طارق", "ثنا باجی"], 0),
+    ("Imran Shah", "0300-0000106", ["imran", "عمران شاہ", "عمران"], 2200),
+    ("Muhammad Usman", "0300-0000107", ["usman", "محمد عثمان", "عثمان"], 0),
+    ("Fatima Noor", "0300-0000108", ["fatima", "فاطمہ نور", "فاطمہ"], 750),
+    ("Kashif Mehmood", "0300-0000109", ["kashif", "کاشف محمود", "کاشف"], 3400),
+    ("Nadia Akram", "0300-0000110", ["nadia", "نادیہ اکرم", "نادیہ"], 0),
+    ("Hamza Iqbal", "0300-0000111", ["hamza", "حمزہ اقبال", "حمزہ"], 1100),
+    ("Rubina Bibi", "0300-0000112", ["rubina", "روبینہ بی بی", "روبینہ"], 450),
 ]
 CREDIT_BASKET = [150, 230, 380, 450, 600, 850, 1200, 1750, 2400]
 PAYMENTS = [200, 500, 1000, 1500, 2000]
