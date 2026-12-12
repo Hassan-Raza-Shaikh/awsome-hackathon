@@ -46,6 +46,7 @@ p{margin:0;font-size:32px;line-height:1.4}
 .awslabel{font-size:24px!important;font-weight:600;color:var(--sun)!important;letter-spacing:.08em;text-transform:uppercase}
 .arrow{font-family:'Space Grotesk',Arial,sans-serif;font-size:48px;color:var(--mute);align-self:center}
 .note{font-size:28px;color:var(--soft);margin-top:48px}
+.stat{font-size:32px;line-height:1.4;margin-bottom:48px;color:var(--mute)}.hl2{font-family:'Space Grotesk',Arial,sans-serif;font-weight:700;font-size:44px;color:var(--sun-d)}
 .url{font-family:'Space Grotesk',Arial,sans-serif;font-size:44px;font-weight:600}
 /* staggered entrance on each slide */
 .slide .in{opacity:0;transform:translateY(28px)}
@@ -72,7 +73,7 @@ aside{display:none}
 <div id="stage">
 
 <section class="slide">
-  <p class="eyebrow">AWSome Build Hackathon · GIKI</p>
+  <p class="eyebrow">AWSome Build Hackathon · GIKI · Tracks: Orders &amp; Operations, Customers</p>
   <div class="spacer"></div>
   <p class="urdu in d1">اُدھار کا حساب، ایک وائس نوٹ میں</p>
   <h1 class="in d2">UdhaarOS</h1>
@@ -86,12 +87,13 @@ aside{display:none}
   <p class="eyebrow">The problem</p>
   <h2 class="in d1">Every kiryana shop runs on udhaar, and udhaar runs on a notebook.</h2>
   <div class="spacer"></div>
+  <p class="stat in d1"><span class="hl2">1 in 3</span> Pakistanis aged 10+ can’t read. Literacy is 63% (Pakistan Economic Survey 2025-26). A form-based app shuts them out.</p>
   <div class="row">
     <div class="card in d2"><h3>Missed entries</h3><p class="body">Written in a rush while serving customers. Partial payments get lost.</p></div>
     <div class="card in d3"><h3>No proof</h3><p class="body">“Maine to 500 diye the.” There is no history to show.</p></div>
     <div class="card in d4"><h3>Apps are forms</h3><p class="body">Khata apps need typing and reading. Many owners can’t, and none have time at rush hour.</p></div>
   </div>
-  <aside>(~25 s) Every kiryana shop in Pakistan runs on udhaar, and udhaar lives in a paper notebook. Entries get missed in the evening rush, and when a customer says “maine to 500 diye the,” there’s no proof. Khata apps exist, but every entry is a form: pick a customer, type an amount, choose credit or payment. That assumes the owner can read and type, and many can’t. So the notebook wins.</aside>
+  <aside>(~25 s) Every kiryana shop in Pakistan runs on udhaar, and udhaar lives in a paper notebook. Entries get missed in the evening rush, and when a customer says “maine to 500 diye the,” there’s no proof. Khata apps exist, but every entry is a form, and that assumes the owner can read and type. Pakistan’s literacy rate is 63%, so about one in three people can’t read. For them the apps don’t work, so the notebook wins.</aside>
 </section>
 
 <section class="slide">
@@ -106,7 +108,7 @@ aside{display:none}
     </div>
     <img class="shot in d2" src="listening.png" alt="UdhaarOS voice screen: a giant red mic button recording, captioned Sun rahe hain, with a Type instead option below">
   </div>
-  <aside>(~25 s) UdhaarOS removes the form. The owner presses one big button and speaks, the same way they already send WhatsApp voice notes. One sentence can hold several entries and even a correction, like “1200 nahi 1500.” Clear entries save hands-free. If two customers share a name, it asks once and remembers the choice. Then it reads the result back aloud in Urdu, with one-tap undo.</aside>
+  <aside>(~20 s) UdhaarOS removes the form. The owner presses one big button and speaks, the same way they already send WhatsApp voice notes. One sentence can hold several entries and even a correction, like “1200 nahi 1500.” Clear entries save hands-free. If two customers share a name, it asks once and remembers the choice. Then it reads the result back aloud in Urdu, with one-tap undo.</aside>
 </section>
 
 <section class="slide">
@@ -125,7 +127,7 @@ aside{display:none}
     <div class="node in d5"><h3>Code checks</h3><p>Amount must be in the sentence. Balance is SQL.</p></div>
   </div>
   <p class="note in d5">Runs live on <b>Amazon EC2</b> · least-privilege <b>IAM</b> · only customer names reach the model · Groq is a backup only</p>
-  <aside>(~25 s) Here’s the pipeline. The voice note goes to a private Amazon S3 bucket. Whisper turns it into text, because Amazon Transcribe doesn’t support Urdu. Then Claude Haiku 4.5 on Amazon Bedrock turns the text into structured ledger entries. Our own code double-checks every amount against the sentence, and balances are plain SQL, so the AI never does arithmetic. It all runs live on EC2 with a least-privilege IAM role.</aside>
+  <aside>(~20 s) Here’s the pipeline. The voice note goes to a private Amazon S3 bucket. Whisper turns it into text, because Amazon Transcribe doesn’t support Urdu. Then Claude Haiku 4.5 on Amazon Bedrock turns the text into structured ledger entries. Our own code double-checks every amount against the sentence, and balances are plain SQL, so the AI never does arithmetic. It all runs live on EC2 with a least-privilege IAM role.</aside>
 </section>
 
 <section class="slide light">
@@ -136,8 +138,22 @@ aside{display:none}
     <div class="card in d2"><p class="big">0</p><h3>words to read</h3><p class="body">Voice in, Urdu voice out. Works for owners who can’t read.</p></div>
     <div class="card in d3"><p class="big">3</p><h3>ways to speak</h3><p class="body">Urdu, Roman Urdu and English, mixed in one sentence.</p></div>
     <div class="card in d4"><p class="big">1</p><h3>sentence, many entries</h3><p class="body">Corrections and same-name customers handled, never guessed.</p></div>
+    <div class="card in d5"><p class="big">&lt;Rs 1</p><h3>AI cost per note</h3><p class="body">Any phone browser, no install. Works like the WhatsApp voice notes owners already send.</p></div>
   </div>
-  <aside>(~20 s) Why this wins: it’s built for the owner every other app leaves out. Zero words to read: voice in, Urdu voice out. Three ways to speak, even mixed in one sentence. And one sentence can carry many entries, with corrections and same-name customers handled safely. AI understands, code calculates, the owner stays in control.</aside>
+  <aside>(~20 s) Why this wins: it’s built for the owner every other app leaves out. Zero words to read: voice in, Urdu voice out. Three ways to speak, even mixed. One ten-second sentence replaces several forms. And it’s cheap: under a rupee of AI per voice note, in any phone browser, used just like a WhatsApp voice note.</aside>
+</section>
+
+<section class="slide light">
+  <p class="eyebrow">Responsible by design</p>
+  <h2 class="in d1">AI proposes. The owner decides. Code calculates.</h2>
+  <div class="spacer"></div>
+  <div class="row">
+    <div class="card in d2"><h3>Owner approves risk</h3><p class="body">Unsure entries wait. Same-name customers are asked, never guessed. Reminders are never sent automatically.</p></div>
+    <div class="card in d3"><h3>Nothing is lost</h3><p class="body">Append-only ledger, one-tap undo, full audit log. Balances are SQL, never AI maths.</p></div>
+    <div class="card in d4"><h3>Fake, labelled data</h3><p class="body">Every shop and customer is made up and marked DEMO DATA. Only names reach the model. Voice notes expire.</p></div>
+    <div class="card in d5"><h3>A real build</h3><p class="body">FastAPI, PostgreSQL, React, live on EC2. 84+ automated tests, including Urdu edge cases.</p></div>
+  </div>
+  <aside>(~15 s) We built it responsibly. AI proposes, the owner decides, code calculates. Anything unsure waits for the owner, and messages to customers are never sent automatically. Every entry can be undone and is logged. All data is fake and labelled DEMO DATA. And it’s a real build: live on EC2 with over 84 automated tests.</aside>
 </section>
 
 <section class="slide">
@@ -150,7 +166,7 @@ aside{display:none}
     <div class="card in d4"><h3>Supplier balances</h3><p class="body">The same voice ledger for what the shop owes.</p></div>
     <div class="card in d5"><h3>Staff role</h3><p class="body">Staff speak, the owner approves.</p></div>
   </div>
-  <aside>(~10 s) Next: WhatsApp voice notes in, payment reminders out, supplier balances, and a staff role. But the best way to see it is live.</aside>
+  <aside>(~5 s) Next: WhatsApp in, reminders out, supplier balances and a staff role. But the best way to see it is live.</aside>
 </section>
 
 <section class="slide accent">
@@ -160,8 +176,9 @@ aside{display:none}
   <h1 class="in d1" style="font-size:120px">Let’s just talk to it.</h1>
   <p class="quote in d2" style="margin-top:40px">“Ali ne 500 diye aur Ahmed ne 1200 nahi 1500 ka saman liya.”</p>
   <div class="spacer"></div>
-  <p class="url in d3">32-202-59-136.sslip.io</p>
-  <aside>(~5 s, then switch to the browser) Let’s just talk to it. [Switch to the app now and follow the demo run-of-show in demo-and-qa.md.]</aside>
+  <p class="body in d3" style="font-size:32px;color:#3A2A12">Then a judge says a sentence of their own: any name, any amount.</p>
+  <p class="url in d4" style="margin-top:24px">32-202-59-136.sslip.io</p>
+  <aside>(~5 s, then switch to the browser) Let’s just talk to it. First my sentence, then we’d love one of you to say your own. [Switch to the app now and follow the demo run-of-show in demo-and-qa.md.]</aside>
 </section>
 
 </div>
